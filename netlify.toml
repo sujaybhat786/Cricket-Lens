@@ -1,4 +1,4 @@
-# Netlify build config for CricLens (Vite + React + TS static build).
+# Netlify build config for Gully Labs (Vite + React + TS static build).
 #
 # The app is a single-page, no-router scroll site: `npm run build` type-checks
 # and bundles into dist/, and Vite copies public/ (including the pre-processed

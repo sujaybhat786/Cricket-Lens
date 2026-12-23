@@ -1,6 +1,6 @@
-# CricLens
+# Gully Labs
 
-Watch any match back, ball by ball. Match pages, scorecards, analysis and player records for international cricket and the IPL, built on [Cricsheet](https://cricsheet.org) data.
+Watch any match back, ball by ball. Match Lab, scorecards, Player Lab, Team Lab and match previews for international cricket and the IPL, built on [Cricsheet](https://cricsheet.org) data.
 
 ## Run it
 
@@ -15,7 +15,7 @@ Node 22.12 or newer. The built data is in the repo, so nothing else is needed.
 |---|---|
 | `npm run build` | Type-check, bundle, then write a real HTML page and share image for every match |
 | `npm run check` | Recount every match against its official result, compare the two win-probability implementations, run the live-score tests |
-| `npm run data` | Download the latest matches and rebuild all data (about 2 minutes; Python 3.9+ with numpy and scipy, plus ffmpeg and cwebp for photos) |
+| `npm run data` | Download the latest matches and rebuild all data (about 2 minutes; Python 3.9+ with numpy and scipy; ffmpeg and cwebp too if you keep the photo step) |
 
 ## Adding new matches
 
@@ -37,15 +37,19 @@ The site is static files plus one small function, and runs on Netlify or Cloudfl
 scripts/parse_archive.py    Cricsheet zips -> one cached file
 scripts/fit_winprob.py      fits and tests the win-probability model
 scripts/fetch_people.py     full names and freely licensed photos, matched by player id
+scripts/fetch_styles.py     batting hand and bowling type, from Wikipedia
+scripts/lab_data.py         player, team and preview data for the Labs
 scripts/build_site_data.py  everything under public/d
 scripts/prerender.mjs       per-match HTML, share images, sitemap
 server/live-core.mjs        live-score adapter (Netlify and Cloudflare wrappers call it)
-src/site/                   the site
-src/labs/                   the original IPL Labs, at /labs
+src/site/                   the site: pages, scoreboard, scorecard (name in brand.ts)
+src/labs/                   Match Lab, Player Lab, Team Lab, reports and scouting desk
+src/viz/                    the charts
+data/portraits/             player photos, not used or deployed at the moment
 ```
 
 ## Honest numbers
 
-Everything on match pages is counted from recorded deliveries except win probability, which is an estimate and is labelled as one. Tests show the run lead instead, because a draw is always possible. Wagon wheels and pitch maps exist only in the Labs, where they are marked as modelled: open data has no ball tracking.
+Everything on match pages is counted from recorded deliveries except win probability, which is an estimate and is labelled as one. Tests show the run lead instead, because a draw is always possible. Wagon wheels and pitch maps are modelled from the bowling type, batting hand and what happened, and are marked as modelled everywhere: open data has no ball tracking.
 
-This dataset is made available under the Open Data Commons Attribution License: http://opendatacommons.org/licenses/by/1.0/. Photo credits are on the About page.
+This dataset is made available under the Open Data Commons Attribution License: http://opendatacommons.org/licenses/by/1.0/. Flags are from flag-icons (MIT). Batting and bowling styles are from Wikipedia (CC BY-SA).
