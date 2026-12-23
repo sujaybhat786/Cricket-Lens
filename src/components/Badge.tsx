@@ -1,10 +1,10 @@
 import { useTip } from "./Tooltip";
 
 const EXPLAIN: Record<string, string> = {
-  RECORDED: "Straight from Cricsheet ball-by-ball data — every value here is an observed fact of the match.",
-  DERIVED: "Computed from recorded balls (rates, splits, indices, win probability). Fully factual, method documented.",
+  RECORDED: "Counted straight from the ball-by-ball record.",
+  DERIVED: "Worked out from recorded balls: rates, splits and win probability.",
   MODELED:
-    "Statistical reconstruction. Open data has no ball-tracking, so directions/coordinates are drawn from priors conditioned on handedness, bowler type, run value, phase and dismissal kind, seeded per delivery. Run values and outcomes are real.",
+    "A reconstruction, not tracking. No open data records where the ball went, so positions are estimated from batting hand, bowling type, runs and dismissal. The runs and wickets are real.",
 };
 
 export function Badge({ tier, label }: { tier: "RECORDED" | "DERIVED" | "MODELED"; label?: string }) {
@@ -12,10 +12,10 @@ export function Badge({ tier, label }: { tier: "RECORDED" | "DERIVED" | "MODELED
   return (
     <span
       className={`badge badge-${tier.toLowerCase()}`}
-      onMouseMove={(e) => show(e.clientX, e.clientY, <span>{EXPLAIN[tier]}</span>)}
-      onMouseLeave={hide}
+      onPointerMove={(e) => show(e.clientX, e.clientY, <span>{EXPLAIN[tier]}</span>)}
+      onPointerLeave={hide}
     >
-      {label ?? tier}
+      {label ?? { RECORDED: "Recorded", DERIVED: "Derived", MODELED: "Modelled" }[tier]}
     </span>
   );
 }
@@ -27,18 +27,18 @@ export function SampleBadge({ n, unit = "balls" }: { n: number; unit?: string })
     <span
       className="badge badge-sample"
       style={small ? { color: "var(--gold)", borderColor: "rgba(255,184,0,0.4)" } : undefined}
-      onMouseMove={(e) =>
+      onPointerMove={(e) =>
         show(
           e.clientX,
           e.clientY,
           <span>
-            Sample size: {n} {unit}.{small ? " Small sample — treat with caution." : ""}
+            Sample size: {n} {unit}.{small ? " That is a small sample." : ""}
           </span>,
         )
       }
-      onMouseLeave={hide}
+      onPointerLeave={hide}
     >
-      n={n}{small ? " ⚠" : ""}
+      {n} {unit}
     </span>
   );
 }

@@ -2,11 +2,13 @@ import { useMemo } from "react";
 import type { Delivery } from "../data/types";
 import { matchupMatrix } from "../data/analytics";
 import { diverge } from "./common";
+import { useFmt } from "../data/format";
 import { useTip } from "../components/Tooltip";
 import { useStore } from "../state/store";
 
 /** Batters × bowlers grid. Color = SR vs expectation. Click a cell → cross-filter everything. */
-export function MatchupMatrix({ balls, expectedSR = 135 }: { balls: Delivery[]; expectedSR?: number }) {
+export function MatchupMatrix({ balls, title }: { balls: Delivery[]; title?: string }) {
+  const expectedSR = useFmt().par;
   const { show, hide } = useTip();
   const { filters, setFilters, openDrawer } = useStore();
 
@@ -16,14 +18,15 @@ export function MatchupMatrix({ balls, expectedSR = 135 }: { balls: Delivery[]; 
 
   return (
     <div style={{ overflowX: "auto" }}>
-      <table style={{ borderCollapse: "separate", borderSpacing: 3, minWidth: 560 }}>
+      {title && <h4 className="mini">{title}</h4>}
+      <table style={{ borderCollapse: "separate", borderSpacing: 3 }}>
         <thead>
           <tr>
             <th />
             {bowlers.map((b) => (
               <th key={b} style={{ padding: "4px 2px", verticalAlign: "bottom", height: 92 }}>
                 <div className="mono" style={{
-                  fontSize: 9.5, color: "var(--ink-2)", writingMode: "vertical-rl",
+                  fontSize: 11.5, color: "var(--ink-2)", writingMode: "vertical-rl",
                   transform: "rotate(180deg)", margin: "0 auto", letterSpacing: "0.05em", maxHeight: 88,
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                 }}>
@@ -37,7 +40,7 @@ export function MatchupMatrix({ balls, expectedSR = 135 }: { balls: Delivery[]; 
           {batters.map((bat) => (
             <tr key={bat}>
               <td className="mono" style={{
-                fontSize: 10.5, color: "var(--ink-2)", paddingRight: 8, whiteSpace: "nowrap",
+                fontSize: 12, color: "var(--ink-2)", paddingRight: 8, whiteSpace: "nowrap",
                 maxWidth: 130, overflow: "hidden", textOverflow: "ellipsis",
               }}>
                 {bat}
@@ -55,16 +58,18 @@ export function MatchupMatrix({ balls, expectedSR = 135 }: { balls: Delivery[]; 
                       width: 44, height: 36, borderRadius: 6, textAlign: "center", cursor: "pointer",
                       background: `${diverge(rel)}${c.outs ? "" : ""}`,
                       opacity: 0.28 + 0.6 * Math.min(1, c.balls / 15),
-                      outline: active ? "2px solid var(--gold)" : c.outs ? "1.5px solid #ff5470" : "none",
+                      outline: active ? "2px solid var(--gold)" : c.outs ? "1.5px solid #ff4d6d" : "none",
                       transition: "opacity 0.15s",
                     }}
+                    tabIndex={0} role="button" aria-label={`${bat} against ${bwl}: ${c.runs} off ${c.balls}${c.outs ? `, out ${c.outs}` : ""}`}
+                    onKeyDown={(e) => { if (e.key === "Enter") setFilters(active ? { batter: null, bowler: null } : { batter: bat, bowler: bwl }); }}
                     onMouseMove={(e) =>
                       show(e.clientX, e.clientY, (
                         <div>
                           <div className="tt-head">{bat} vs {bwl}</div>
                           {c.runs} off {c.balls} (SR {c.sr}){c.outs ? ` · out ${c.outs}×` : ""}
-                          <div style={{ color: "var(--ink-3)", marginTop: 3, fontSize: 11 }}>
-                            click: cross-filter every chart · dbl-click: show the balls
+                          <div style={{ color: "var(--ink-3)", marginTop: 3, fontSize: 12 }}>
+                            click to filter every chart, double-click for the balls
                           </div>
                         </div>
                       ))
@@ -79,9 +84,9 @@ export function MatchupMatrix({ balls, expectedSR = 135 }: { balls: Delivery[]; 
                       openDrawer({ title: `${bat} vs ${bwl}`, subtitle: `${c.runs} runs off ${c.balls} balls`, balls: c.balls_ })
                     }
                   >
-                    <span className="mono" style={{ fontSize: 10.5, color: "#eef2f7", fontWeight: 600 }}>
+                    <span className="mono" style={{ fontSize: 12, color: "#eef2f7", fontWeight: 600 }}>
                       {c.runs}
-                      <span style={{ color: "rgba(238,242,247,0.55)", fontSize: 9 }}>/{c.balls}</span>
+                      <span style={{ color: "rgba(238,242,247,0.55)", fontSize: 12 }}>/{c.balls}</span>
                     </span>
                   </td>
                 );
@@ -90,8 +95,8 @@ export function MatchupMatrix({ balls, expectedSR = 135 }: { balls: Delivery[]; 
           ))}
         </tbody>
       </table>
-      <div className="mono" style={{ fontSize: 10, color: "var(--ink-3)", marginTop: 8 }}>
-        green = scoring above expected SR {expectedSR} · red = below · red ring = dismissal(s) · cell text: runs/balls
+      <div className="mono" style={{ fontSize: 11.5, color: "var(--ink-3)", marginTop: 8 }}>
+        Runs/balls. Green scores faster than {expectedSR} per 100 balls, red slower. A red ring is a dismissal.
       </div>
     </div>
   );

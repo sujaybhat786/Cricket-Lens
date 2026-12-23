@@ -10,18 +10,17 @@ export interface DrawerPayload {
 }
 
 interface AppState {
-  matchId: string | null;
   playerId: string | null;
   comparePlayerId: string | null; // pinned ghost for Player Lab
   teamId: string | null;
   compareTeamId: string | null;
 
   filters: BallFilters;
-  innings: number; // 0 = both, 1, 2 (Match Lab)
+  innings: number; // 0 = all, else 1-based
 
   drawer: DrawerPayload | null;
 
-  setMatch: (id: string | null) => void;
+  openMatch: () => void;
   setPlayer: (id: string | null) => void;
   setComparePlayer: (id: string | null) => void;
   setTeam: (id: string | null) => void;
@@ -35,7 +34,6 @@ interface AppState {
 }
 
 export const useStore = create<AppState>((set) => ({
-  matchId: null,
   playerId: null,
   comparePlayerId: null,
   teamId: null,
@@ -44,8 +42,8 @@ export const useStore = create<AppState>((set) => ({
   innings: 0,
   drawer: null,
 
-  setMatch: (id) =>
-    set({ matchId: id, filters: { ...DEFAULT_FILTERS }, innings: 0 }),
+  /** A new match starts with clean filters and no players or teams carried over. */
+  openMatch: () => set({ filters: { ...DEFAULT_FILTERS }, innings: 0, drawer: null, playerId: null, comparePlayerId: null, teamId: null, compareTeamId: null }),
   setPlayer: (id) => set({ playerId: id }),
   setComparePlayer: (id) => set({ comparePlayerId: id }),
   setTeam: (id) => set({ teamId: id }),

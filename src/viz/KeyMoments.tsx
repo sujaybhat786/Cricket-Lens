@@ -37,11 +37,11 @@ export function KeyMomentsReel({ moments, onJump, activeIdx }: {
               show(e.clientX, e.clientY, (
                 <div>
                   <div className="tt-head">{m.team} · over {m.ov}.{m.b}</div>
-                  {m.bwl} to {m.bat} — {m.desc}
+                  {m.bwl} to {m.bat}. {m.desc}
                   <div style={{ color: "var(--ink-3)", marginTop: 3 }}>
-                    win probability {Math.round(m.wpFrom * 100)}% → {Math.round(m.wpTo * 100)}%
+                    {m.wpFrom != null && m.wpTo != null ? `win probability ${Math.round(m.wpFrom * 100)}% to ${Math.round(m.wpTo * 100)}%` : m.score}
                   </div>
-                  <div style={{ color: "var(--gold)", fontSize: 10.5, marginTop: 3 }}>
+                  <div style={{ color: "var(--gold)", fontSize: 12, marginTop: 3 }}>
                     click to move the replay to this ball
                   </div>
                 </div>
@@ -49,19 +49,19 @@ export function KeyMomentsReel({ moments, onJump, activeIdx }: {
             }
             onMouseLeave={hide}
           >
-            <div className="mono" style={{ fontSize: 9.5, color: "var(--ink-3)", letterSpacing: "0.12em" }}>
-              #{i + 1} · {m.team.split(" ").map((w) => w[0]).join("")} · OVER {m.ov}.{m.b}
+            <div className="mono" style={{ fontSize: 11.5, color: "var(--ink-3)", letterSpacing: "0.12em" }}>
+              {m.team} · OVER {m.ov}.{m.b}
             </div>
             <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 14, margin: "6px 0 2px", color }}>
               {m.desc}
             </div>
-            <div className="mono" style={{ fontSize: 11, color: "var(--ink-2)" }}>{m.bwl} → {m.bat}</div>
-            <div className="mono" style={{ fontSize: 11, color: "var(--ink-3)", marginTop: 4 }}>
-              {m.score} · {Math.round(m.wpFrom * 100)}→{Math.round(m.wpTo * 100)}%
+            <div className="mono" style={{ fontSize: 12, color: "var(--ink-2)" }}>{m.bwl} → {m.bat}</div>
+            <div className="mono" style={{ fontSize: 12, color: "var(--ink-3)", marginTop: 4 }}>
+              {m.score}{m.wpFrom != null && m.wpTo != null && ` · ${Math.round(m.wpFrom * 100)}→${Math.round(m.wpTo * 100)}%`}
             </div>
             <div className="swingbar"><i style={{ width: `${(m.swing / max) * 100}%` }} /></div>
-            <div className="mono" style={{ fontSize: 10, color: "var(--accent)", marginTop: 5 }}>
-              {(m.swing * 100).toFixed(0)} pt swing
+            <div className="mono" style={{ fontSize: 11.5, color: "var(--accent)", marginTop: 5 }}>
+              {m.wpFrom != null ? `${(m.swing * 100).toFixed(0)} point swing` : "Turning point"}
             </div>
           </motion.button>
         );

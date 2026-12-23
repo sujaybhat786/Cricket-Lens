@@ -1,3 +1,6 @@
+import type { Fmt } from "./format";
+import type { PlayerLookup } from "./analytics";
+
 export interface Wicket {
   kind: string;
   out: string;
@@ -19,110 +22,30 @@ export interface Delivery {
   cr: number;
   cw: number;
   ph: 1 | 2 | 3;
-  wp: number;
+  wp: number | null; // chance the side batting first wins; null in Tests
   wh: [number, number] | null; // [field angle deg, distance 0..1.15]
   pm: [number, number]; // [line -1..1 (leg->off), length m from stumps]
-  // present on player-dossier balls only:
+  bd: 0 | 4 | 6; // a real boundary, not all-run
+  conc: number; // runs charged to the bowler
+  i?: number; // position in the whole match
+  // player-dossier balls only:
   m?: string;
-  inn?: number;
-  batTeam?: string;
+  when?: string;
 }
 
 export interface Innings {
-  team: string;
-  total: number;
-  wickets: number;
-  balls: number;
-  deliveries: Delivery[];
+  team: string; code: string; t: 0 | 1; nth: number; so: boolean; label: string;
+  total: number; wickets: number; balls: number; target: number | null; targetBalls: number; deliveries: Delivery[];
 }
 
-export interface MatchInfo {
-  teams: string[];
-  short: string[];
-  venue: string;
-  city: string;
-  date: string;
-  event: string;
-  matchNumber: number | null;
-  stage?: string | null;
-  toss: { winner?: string; decision?: string };
-  outcome: Record<string, unknown>;
-  result: string;
-  winner?: string;
-  pom: string | null;
-  matchType: string;
-  players: Record<string, string[]>;
-  firstTotal: number | null;
-  target: number | null;
-  targetBalls: number;
-  superOver?: boolean;
-  eliminator?: string | null;
-}
-
-/** Top win-probability-swing delivery, extracted at build time (DERIVED). */
+/** A delivery that changed the match: by win probability, or by weight of event in Tests. */
 export interface KeyMoment {
-  inn: number;
-  team: string;
-  ov: number;
-  b: number;
-  swing: number;
-  wpFrom: number;
-  wpTo: number;
-  bat: string;
-  bwl: string;
-  rb: number;
-  rt: number;
-  wk: Wicket | null;
-  score: string;
-  desc: string;
+  i: number; inn: number; team: string; ov: number; b: number; swing: number; wpFrom: number | null; wpTo: number | null;
+  bat: string; bwl: string; rb: number; rt: number; wk: Wicket | null; score: string; desc: string;
 }
 
-/** Prior batter-vs-bowler record, EXCLUDING the match being previewed. */
-export interface Battle {
-  batter: string;
-  batTeam: string;
-  bowler: string;
-  bowlTeam: string;
-  runs: number;
-  balls: number;
-  outs: number;
-  sr: number | null;
-  matches: number;
-  batHand: string;
-  bowlType: string | null;
-}
-
-export interface PreMatch {
-  h2h: {
-    played: number;
-    wins: Record<string, number>;
-    matches: { id: string; date: string; result: string; venue: string; stage?: string | null }[];
-  };
-  venue: Venue | null;
-  battles: Battle[];
-}
-
-export interface Match {
-  id: string;
-  info: MatchInfo;
-  innings: Innings[];
-  keyMoments: KeyMoment[];
-  preMatch: PreMatch;
-}
-
-export interface MatchIndexEntry {
-  id: string;
-  teams: string[];
-  short: string[];
-  venue: string;
-  city: string;
-  date: string;
-  matchNumber: number | null;
-  stage?: string | null;
-  result: string;
-  winner?: string;
-  pom: string | null;
-  scores: { team: string; runs: number; wkts: number; balls: number }[];
+export interface LabMatch {
+  id: string; fmt: Fmt; teams: [string, string]; short: [string, string]; prob: boolean; innings: Innings[]; keyMoments: KeyMoment[]; lookup: PlayerLookup;
 }
 
 export interface BattingAgg {
@@ -164,8 +87,8 @@ export interface AccelBucket {
 
 export interface PlayerInningsEntry {
   m: string;
-  inn: number;
-  team: string;
+  date: string;
+  opp: string;
   runs: number;
   balls: number;
   out: boolean;
@@ -175,9 +98,11 @@ export interface PlayerInningsEntry {
 export interface Player {
   id: string;
   name: string;
-  teams: string[];
+  team: string;
   meta: PlayerMeta;
   role: string;
+  lookup: PlayerLookup;
+  span: [string, string];
   matches: number;
   batting: {
     overall: BattingAgg;
@@ -200,79 +125,14 @@ export interface Player {
   balls: { bat: Delivery[]; bowl: Delivery[] };
 }
 
-export interface PlayerIndexEntry {
-  id: string;
-  name: string;
-  teams: string[];
-  role: string;
-  bat: string;
-  bowl: string | null;
-  wk: boolean;
-  uncertain: boolean;
-  matches: number;
-  runs: number;
-  ballsFaced: number;
-  sr: number | null;
-  wkts: number;
-  ballsBowled: number;
-  econ: number | null;
-}
+export interface PlayerIndexEntry { id: string; name: string; bat: string; bowl: string | null; wk: boolean; uncertain: boolean }
 
-export interface PhaseStat {
-  rr: number | null;
-  runs?: number;
-  balls: number;
-  wkts?: number;
-}
+export interface SquadRow { i: string; n: string; h?: string; b?: string; w?: 1; u?: 1; m: number; bat: [runs: number, balls: number]; bowl: [runs: number, balls: number, wkts: number]; p: [number, number][] }
+export interface TeamRow { n: string; c: string; m: [id: string, date: string, opp: string, result: -1 | 0 | 1][]; won: number; bat: [number, number, number][]; bowl: [number, number, number][]; ct: number; ro: number; sq: SquadRow[] }
+export interface VenueRow { n: string; c: string; m: number; f: number | null; ch: [number, number]; s: [number, number, number]; p: [number, number, number] }
+/** One competition: every side, its phases and squad, the grounds, and the averages to compare with. */
+export interface TeamBook { key: string; f: Fmt["key"]; since: string; n: number; comp: [number, number][]; acc: [number, number][]; teams: TeamRow[]; venues: VenueRow[] }
 
-export interface Team {
-  id: string;
-  name: string;
-  short: string;
-  matches: string[];
-  wins: number;
-  played: number;
-  squad: string[];
-  batPhase: Record<string, PhaseStat>;
-  bowlPhase: Record<string, PhaseStat>;
-  catches: number;
-  runOuts: number;
-}
-
-export interface Venue {
-  name: string;
-  city: string;
-  matches: number;
-  avgFirstInnings: number | null;
-  chaseWinPct: number | null;
-  spinEcon: number | null;
-  paceEcon: number | null;
-  spinBalls?: number;
-  paceBalls?: number;
-}
-
-export interface Meta {
-  matchCount: number;
-  dateRange: [string, string];
-  events: string[];
-  formats: string[];
-  teams: { id: string; name: string; short: string }[];
-  venues: Venue[];
-  competition: {
-    bat: BattingAgg;
-    phase: Record<string, { rr: number | null; balls: number }>;
-    acceleration: AccelBucket[];
-    par: number;
-  };
-  provenance: {
-    source: string;
-    license: string;
-    note: string;
-    winProbMethod: string;
-  };
-}
-
-export const PHASE_NAMES: Record<number, string> = { 1: "Powerplay", 2: "Middle", 3: "Death" };
 export const PACE_TYPES = ["RF", "RM", "LF", "LM"];
 export const SPIN_TYPES = ["OB", "LB", "SLA", "LWS"];
 export const BOWL_TYPE_LABELS: Record<string, string> = {

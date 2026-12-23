@@ -1,3 +1,4 @@
+import { BRAND } from "../site/brand";
 // Reliable chart→PNG export. html-to-image hangs in some engines while cloning
 // the DOM and scanning stylesheets, so we roll a focused SVG serializer instead:
 // find the panel's chart SVG(s), inline their *computed* styles (which resolves
@@ -48,6 +49,8 @@ const load = (src: string) =>
     img.src = src;
   });
 
+
+
 export async function exportPanelPng(panel: HTMLElement, title: string) {
   const svgs = Array.from(panel.querySelectorAll("svg")).filter(
     (s) => s.getBoundingClientRect().width > 40,
@@ -78,19 +81,19 @@ export async function exportPanelPng(panel: HTMLElement, title: string) {
   const W = contentW + padX * 2;
 
   // background + accent rule
-  ctx.fillStyle = "#0a0e14";
+  ctx.fillStyle = "#050807";
   ctx.fillRect(0, 0, W, headerH + bodyH + footerH);
   ctx.fillStyle = "#00ff88";
   ctx.fillRect(padX, headerH - 14, 34, 3);
 
   // header
-  ctx.fillStyle = "#eef2f7";
-  ctx.font = "700 22px 'Archivo', system-ui, sans-serif";
+  ctx.fillStyle = "#f2fff8";
+  ctx.font = "700 22px 'Archivo Variable', system-ui, sans-serif";
   ctx.textBaseline = "alphabetic";
   ctx.fillText(title, padX, headerH - 22);
-  ctx.fillStyle = "#5f6f83";
+  ctx.fillStyle = "#93a69c";
   ctx.font = "500 11px 'IBM Plex Mono', monospace";
-  ctx.fillText("CRICLENS", W - padX - ctx.measureText("CRICLENS").width, headerH - 24);
+  ctx.fillText(BRAND, W - padX - ctx.measureText(BRAND).width, headerH - 24);
 
   // charts
   let y = headerH;
@@ -100,16 +103,16 @@ export async function exportPanelPng(panel: HTMLElement, title: string) {
   }
 
   // footer
-  ctx.fillStyle = "#5f6f83";
+  ctx.fillStyle = "#93a69c";
   ctx.font = "400 10px 'IBM Plex Mono', monospace";
-  ctx.fillText("Data: Cricsheet (open data) · wagon wheels & pitch maps are statistical reconstructions", padX, headerH + bodyH + 20);
+  ctx.fillText("Data: Cricsheet (ODC-By). Wagon wheel and pitch map positions are modelled.", padX, headerH + bodyH + 20);
 
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
   if (!blob) throw new Error("canvas export failed");
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `criclens-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+  a.download = `gully-labs-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }

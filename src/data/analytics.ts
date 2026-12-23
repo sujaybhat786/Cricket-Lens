@@ -1,12 +1,8 @@
 import type { BattingAgg, BowlingAgg, Delivery, PlayerIndexEntry } from "./types";
 import { PACE_TYPES, SPIN_TYPES } from "./types";
 
-/** Lookup built from players/index.json — bowler types & handedness. */
+/** Batting hand and bowling type by display name. */
 export type PlayerLookup = Map<string, PlayerIndexEntry>;
-
-export function buildLookup(players: PlayerIndexEntry[]): PlayerLookup {
-  return new Map(players.map((p) => [p.name, p]));
-}
 
 export function bowlKindOf(name: string, lk: PlayerLookup): "pace" | "spin" | null {
   const b = lk.get(name)?.bowl;
@@ -61,7 +57,9 @@ export function filterBalls(balls: Delivery[], f: BallFilters, lk: PlayerLookup)
 
 // ---------------------------------------------------------------- aggregates
 
-const NON_BOWLER_WICKETS = ["run out", "retired hurt", "retired out", "obstructing the field"];
+export const NON_BOWLER_WICKETS = ["run out", "retired hurt", "retired not out", "retired out", "obstructing the field", "timed out"];
+/** A batter who retires hurt has not lost his side a wicket. */
+export const fell = (d: Delivery): boolean => !!d.wk && d.wk.kind !== "retired hurt" && d.wk.kind !== "retired not out";
 
 export function aggBatting(balls: Delivery[], batter?: string): BattingAgg {
   const faced = balls.filter((b) => b.ek !== "wides");
@@ -69,9 +67,9 @@ export function aggBatting(balls: Delivery[], batter?: string): BattingAgg {
   const isOut = (b: Delivery) =>
     b.wk && (!batter || b.wk.out === batter) && b.wk.kind !== "retired hurt";
   const outsAll = balls.filter((b) => isOut(b)).length;
-  const fours = balls.filter((b) => b.rb >= 4 && b.rb < 6).length;
-  const sixes = balls.filter((b) => b.rb >= 6).length;
-  const dots = faced.filter((b) => b.rt === 0).length;
+  const fours = balls.filter((b) => b.bd === 4).length;
+  const sixes = balls.filter((b) => b.bd === 6).length;
+  const dots = faced.filter((b) => b.rb === 0).length;
   const n = faced.length;
   return {
     runs,
@@ -89,13 +87,10 @@ export function aggBatting(balls: Delivery[], batter?: string): BattingAgg {
 
 export function aggBowling(balls: Delivery[]): BowlingAgg {
   const legal = balls.filter((b) => b.ek !== "wides" && b.ek !== "noballs");
-  const runs = balls.reduce(
-    (s, b) => s + b.rb + (b.ek === "wides" || b.ek === "noballs" ? b.re : 0),
-    0,
-  );
+  const runs = balls.reduce((s, b) => s + b.conc, 0);
   const wkts = balls.filter((b) => b.wk && !NON_BOWLER_WICKETS.includes(b.wk.kind)).length;
-  const dots = legal.filter((b) => b.rt === 0).length;
-  const bnd = balls.filter((b) => b.rb >= 4).length;
+  const dots = legal.filter((b) => b.conc === 0).length;
+  const bnd = balls.filter((b) => b.bd).length;
   const n = legal.length;
   return {
     balls: n,
@@ -127,7 +122,7 @@ export function byOver(balls: Delivery[]): OverSummary[] {
       map.set(d.ov, o);
     }
     o.runs += d.rt;
-    if (d.wk && d.wk.kind !== "retired hurt") o.wickets += 1;
+    if (fell(d)) o.wickets += 1;
     o.balls.push(d);
   }
   return [...map.values()].sort((a, b) => a.over - b.over);
@@ -155,7 +150,7 @@ export function partnerships(balls: Delivery[]): Partnership[] {
     cur.runs += d.rt;
     if (d.ek !== "wides") cur.balls += 1;
     cur.contrib[d.bat] = (cur.contrib[d.bat] ?? 0) + d.rb;
-    if (d.wk && d.wk.kind !== "retired hurt") {
+    if (fell(d)) {
       cur.unbroken = false;
       out.push(cur);
       cur = null;
@@ -219,10 +214,7 @@ export function bowlingSpells(balls: Delivery[]): Spell[] {
   for (const o of overs) {
     const bowler = o.balls[0]?.bwl;
     if (!bowler) continue;
-    const runs = o.balls.reduce(
-      (s, b) => s + b.rb + (b.ek === "wides" || b.ek === "noballs" ? b.re : 0),
-      0,
-    );
+    const runs = o.balls.reduce((s, b) => s + b.conc, 0);
     const legal = o.balls.filter((b) => b.ek !== "wides" && b.ek !== "noballs").length;
     const wkts = o.balls.filter((b) => b.wk && !NON_BOWLER_WICKETS.includes(b.wk.kind)).length;
     const cur = open.get(bowler);
@@ -242,34 +234,16 @@ export function bowlingSpells(balls: Delivery[]): Spell[] {
   return spells;
 }
 
-/** Rolling 12-ball run-rate differential (vs required rate in a chase, vs own average otherwise). */
-export function momentum(balls: Delivery[], target: number | null, targetBalls: number) {
-  const win = 12;
-  const out: { i: number; ov: number; diff: number; d: Delivery }[] = [];
-  let legalCount = 0;
-  const legalIdx: number[] = [];
-  balls.forEach((d, i) => {
-    if (d.ek !== "wides" && d.ek !== "noballs") {
-      legalCount++;
-      legalIdx.push(i);
-    }
-    const from = Math.max(0, i - win + 1);
-    const seg = balls.slice(from, i + 1);
-    const segLegal = seg.filter((b) => b.ek !== "wides" && b.ek !== "noballs").length || 1;
-    const segRuns = seg.reduce((s, b) => s + b.rt, 0);
-    const rr = (6 * segRuns) / segLegal;
-    let ref: number;
-    if (target != null) {
-      const need = target - d.cr;
-      const left = targetBalls - legalCount;
-      ref = left > 0 ? Math.max(0, (6 * need) / left) : need > 0 ? 36 : 0;
-    } else {
-      ref = (6 * d.cr) / Math.max(1, legalCount); // vs own innings run rate
-    }
-    out.push({ i, ov: d.ov + d.b / 6, diff: rr - ref, d });
+/** Rolling run rate against the required rate in a chase, or the innings' own average otherwise. */
+export function momentum(balls: Delivery[], target: number | null, targetBalls: number, win = 12) {
+  let legal = 0, runs = 0, n = 0;
+  const isLegal = (d: Delivery) => +(d.ek !== "wides" && d.ek !== "noballs");
+  return balls.map((d, i) => {
+    legal += isLegal(d); runs += d.rt; n += isLegal(d);
+    if (i >= win) { runs -= balls[i - win].rt; n -= isLegal(balls[i - win]); }
+    const left = targetBalls - legal, need = (target ?? 0) - d.cr, ref = target != null ? (left > 0 ? Math.max(0, (6 * need) / left) : need > 0 ? 36 : 0) : (6 * d.cr) / Math.max(1, legal);
+    return { i, diff: (6 * runs) / Math.max(1, n) - ref, d };
   });
-  void legalIdx;
-  return out;
 }
 
 export interface ExtrasBreakdown {
@@ -289,7 +263,7 @@ export function extrasBreakdown(balls: Delivery[]): ExtrasBreakdown {
 export function dismissalKinds(balls: Delivery[]): Record<string, number> {
   const out: Record<string, number> = {};
   for (const d of balls)
-    if (d.wk && d.wk.kind !== "retired hurt") out[d.wk.kind] = (out[d.wk.kind] ?? 0) + 1;
+    if (fell(d)) out[d.wk!.kind] = (out[d.wk!.kind] ?? 0) + 1;
   return out;
 }
 
@@ -298,5 +272,3 @@ export function dismissalKinds(balls: Delivery[]): Record<string, number> {
 export const oversStr = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 export const fmt = (v: number | null | undefined, dash = "–") =>
   v == null ? dash : `${v}`;
-export const phaseLabel = (p: number) =>
-  p === 1 ? "Powerplay (1–6)" : p === 2 ? "Middle (7–16)" : "Death (17–20)";

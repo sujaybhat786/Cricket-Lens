@@ -20,13 +20,22 @@ export function Panel({ title, sub, tier, tierLabel, n, nUnit, children, insight
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
+  // Charts are drawn shortly before they scroll into view, so a long page opens quickly.
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "700px 0px" });
+    io.observe(ref.current!);
+    return () => io.disconnect();
+  }, []);
+
   const [exporting, setExporting] = useState(false);
   const [hasChart, setHasChart] = useState(false);
 
   useEffect(() => {
     // only offer PNG export on panels that actually contain a chart SVG
+    if (hasChart) return;
     const svg = ref.current?.querySelector("svg");
-    setHasChart(!!svg && svg.getBoundingClientRect().width > 40);
+    if (svg && svg.clientWidth > 40) setHasChart(true);
   });
 
   const exportPng = async () => {
@@ -44,7 +53,7 @@ export function Panel({ title, sub, tier, tierLabel, n, nUnit, children, insight
   return (
     <motion.div
       ref={ref}
-      className="panel"
+      className="panel" data-panel={title}
       style={wide ? { gridColumn: "1 / -1" } : undefined}
       initial={reduced ? false : { opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -60,36 +69,23 @@ export function Panel({ title, sub, tier, tierLabel, n, nUnit, children, insight
           <button
             data-noexport="1"
             className="chip"
-            style={{ padding: "3px 9px", fontSize: 9.5, opacity: exporting ? 0.5 : 1 }}
+            style={{ padding: "3px 9px", fontSize: 11.5, opacity: exporting ? 0.5 : 1 }}
             onClick={exportPng}
             disabled={exporting}
             title="Export this chart as a branded PNG"
           >
-            {exporting ? "…" : "⤓ PNG"}
+            {exporting ? "…" : "PNG"}
           </button>
         )}
       </div>
       {sub && <div className="panel-sub">{sub}</div>}
-      {children}
+      {near ? children : <div style={{ height: 320 }} />}
       {insight && (
         <div className="scout-note" style={{ marginTop: 14 }}>
-          <span className="sn-kicker">Auto insight · rule-based</span>
+          <span className="sn-kicker">What stands out</span>
           {insight}
         </div>
       )}
-      <div
-        style={{
-          marginTop: 10,
-          fontFamily: "var(--font-mono)",
-          fontSize: 8.5,
-          letterSpacing: "0.12em",
-          color: "var(--ink-3)",
-          textTransform: "uppercase",
-          opacity: 0.7,
-        }}
-      >
-        CricLens · Cricsheet open data
-      </div>
     </motion.div>
   );
 }
