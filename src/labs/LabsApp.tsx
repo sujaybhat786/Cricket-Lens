@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import type { Meta, MatchIndexEntry, PlayerIndexEntry } from "./data/types";
-import { loadMeta, loadMatchIndex, loadPlayerIndex } from "./data/api";
-import { buildLookup } from "./data/analytics";
-import { useStore } from "./state/store";
-import { RailNav, ContextHeader, CountUp } from "./components/Shell";
-import { TooltipHost } from "./components/Tooltip";
-import { DeliveryDrawer } from "./components/DeliveryDrawer";
-import { Badge } from "./components/Badge";
-import { MatchLab } from "./labs/MatchLab";
-import { PlayerLab } from "./labs/PlayerLab";
-import { TeamLab } from "./labs/TeamLab";
+import type { Meta, MatchIndexEntry, PlayerIndexEntry } from "../data/types";
+import { loadMeta, loadMatchIndex, loadPlayerIndex } from "../data/api";
+import { buildLookup } from "../data/analytics";
+import { useStore } from "../state/store";
+import { RailNav, ContextHeader, CountUp } from "../components/Shell";
+import { TooltipHost } from "../components/Tooltip";
+import { DeliveryDrawer } from "../components/DeliveryDrawer";
+import { Badge } from "../components/Badge";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "../styles/global.css";
+import { MatchLab } from "./MatchLab";
+import { PlayerLab } from "./PlayerLab";
+import { TeamLab } from "./TeamLab";
 
-export default function App() {
+function LabsBody() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [matches, setMatches] = useState<MatchIndexEntry[]>([]);
   const [players, setPlayers] = useState<PlayerIndexEntry[]>([]);
@@ -129,4 +132,9 @@ export default function App() {
       </footer>
     </>
   );
+}
+
+/** The original IPL analysis labs. Their stylesheet is scoped to this wrapper. */
+export default function LabsApp() {
+  return <div className="labs"><a className="labs-back" href="/">Back to matches</a><LabsBody /></div>;
 }
