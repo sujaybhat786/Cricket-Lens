@@ -4,6 +4,7 @@
 1. Official margin (runs / wickets / innings) equals the margin counted from the balls.
 2. Chase targets, wickets <= 10, legal-ball counts and index scores agree.
 3. Win probability ends on the side that won.
+4. Every player file the Labs open exists, is named, and its columns line up; team buckets and previews point at real files.
 """
 import glob, json, os, re, sys
 R = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public", "d")
@@ -31,5 +32,23 @@ for f in glob.glob(R + "/m/*.json"):
     if "p" in m["inn"][-1] and "win" in m and not any(i.get("so") for i in m["inn"]):
         end = m["inn"][-1]["p"][-1]
         if (end > 50) != (m["win"] == 0) and "DLS" not in r: bad.append((m["id"], "win prob ends", end, r))
+files = {os.path.basename(f)[:-5]: json.load(open(f)) for f in glob.glob(R + "/l/*.json")}
+rows = {p["i"] for p in json.load(open(R + "/players.json"))}
+for k, d in files.items():
+    if d["i"] != k or d["n"] in ("", "?"): bad.append((k, "player file has no name"))
+    if bool(d["f"]) != (k in rows): bad.append((k, "player list and file disagree"))
+for f in glob.glob(R + "/m/*.json"):
+    for p in json.load(open(f))["pl"]:
+        if p["i"] not in files: bad.append((f, "no player file", p))
+for f in glob.glob(R + "/f/*.json"):
+    x = json.load(open(f))
+    if not os.path.exists(f"{R}/t/{x['b']}.json"): bad.append((x["id"], "no team file"))
+    for t in x["squad"].values():
+        for p in t:
+            if p["i"] not in files: bad.append((x["id"], "no player file", p["n"]))
+    for k in (0, 1):
+        M = x["mx"][k]
+        if M and (len(M["c"]) != len(M["x"]) or any(len(r) != len(M["y"]) for r in M["c"])): bad.append((x["id"], "matchup grid shape"))
+print(f"{len(files)} player files checked")
 print(f"{n} matches decoded, {margins} official margins reproduced, {len(bad)} problems"); [print("  ", b) for b in bad]
 sys.exit(bool(bad))

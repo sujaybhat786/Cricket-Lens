@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bring the site's data up to date. Run this, look at the output, commit, push.
 
-Steps: download Cricsheet -> parse -> fit win probability -> names and photos -> build -> check.
+Steps: download Cricsheet -> parse -> fit win probability -> names, photos and playing styles -> build -> check.
 Stops at the first failure, so a bad download never replaces good data.
 Options: --no-download reuse data/archive, --no-photos skip Wikimedia.
 """
@@ -27,5 +27,5 @@ step(py, "scripts/parse_archive.py"); step(py, "scripts/fit_winprob.py")
 if "--no-photos" not in sys.argv:
     step(py, "scripts/fetch_people.py")
     if platform.system() == "Darwin": step("./scripts/crop_photos.sh")
-step(py, "scripts/build_site_data.py"); step(py, "scripts/check_data.py"); step("node", "--experimental-strip-types", "scripts/check_winprob.mjs")
+step(py, "scripts/fetch_styles.py"); step(py, "scripts/build_site_data.py"); step(py, "scripts/check_data.py"); step("node", "--experimental-strip-types", "scripts/check_winprob.mjs")
 print("\nData is up to date. Check it with `npm run dev`, then commit and push.")

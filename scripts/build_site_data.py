@@ -9,7 +9,7 @@ All numbers are counted from Cricsheet deliveries. Win probability is the only
 modelled quantity (scripts/fit_winprob.py) and is labelled as an estimate.
 """
 import datetime, json, os, pickle, re, shutil, sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from build_config import NAMES, VENUES, included
 from fit_winprob import prob_first
 from parse_archive import NOT_BOWLER, NOT_OUT
+import lab_data as lab
 
 OUT = os.path.join(ROOT, "public", "d")
 D36 = "0123456789abcdefghijklmnopqrstuvwxyz"
@@ -26,7 +27,6 @@ CODE = {"India": "IND", "Australia": "AUS", "England": "ENG", "South Africa": "S
         "Delhi Capitals": "DC", "Gujarat Titans": "GT", "Kolkata Knight Riders": "KKR", "Lucknow Super Giants": "LSG", "Mumbai Indians": "MI",
         "Punjab Kings": "PBKS", "Rajasthan Royals": "RR", "Royal Challengers Bengaluru": "RCB", "Sunrisers Hyderabad": "SRH"}
 PEOPLE = json.load(open(os.path.join(ROOT, "data", "people.json")))
-PHOTOS = {f[:-5] for f in os.listdir(os.path.join(ROOT, "public", "p")) if f.endswith(".webp")} if os.path.isdir(os.path.join(ROOT, "public", "p")) else set()
 WP = json.load(open(os.path.join(OUT, "wp.json")))
 FMT = {"T20": "T20I", "ODI": "ODI", "Test": "Test"}
 
@@ -128,7 +128,7 @@ def story(m, T, W):
     return out[:4]
 
 
-def build_match(m):
+def build_match(m, pre, ST):
     inns = m["innings"]; first = inns[0]["team"] if inns else m["teams"][0]
     teams = [first] + [t for t in m["teams"] if t != first]
     names = []
@@ -151,8 +151,7 @@ def build_match(m):
     pl = []
     for c, t in names:
         pid = m["reg"].get(c); e = {"i": pid, "n": full(pid, c), "t": t}
-        if pid in PHOTOS: e["k"] = 1
-        pl.append(e)
+        e.update(lab.style(*ST, pid)); pl.append(e)
     I = []
     for ii, inn in enumerate(inns):
         B = inn["balls"]; per = []; cur = None
@@ -177,20 +176,32 @@ def build_match(m):
             "venue": VENUES.get(m["venue"].split(",")[0], m["venue"].split(",")[0]), "city": m["city"], "event": m["event"].get("name", ""), "sid": series_id(m), "no": no, "res": result(m)}
     w = m["outcome"].get("winner") or m["outcome"].get("eliminator")
     if w: base["win"] = teams.index(w)
-    if m["pom"]: base["pom"] = [{"i": m["reg"].get(p), "n": full(m["reg"].get(p), p), **({"k": 1} if m["reg"].get(p) in PHOTOS else {})} for p in m["pom"]]
+    if m["pom"]: base["pom"] = [{"i": m["reg"].get(p), "n": full(m["reg"].get(p), p)} for p in m["pom"]]
     card = {**base, "sc": [[teams.index(i["team"]), t["r"], t["w"], t["n"], int(i["declared"])] for i, t in zip(inns, T) if not i["super"]]}
     if wp:  # tiny win-probability trace for the card
         z = wp[0] + (wp[1] if len(wp) > 1 else []); card["sp"] = [z[round(j * (len(z) - 1) / 23)] for j in range(24)]
-    det = {**base, "toss": [teams.index(m["toss"]["winner"]), m["toss"]["decision"]] if m["toss"].get("winner") else None, "pl": pl, "inn": I, "ev": ev, "story": story(m, T, W=w)}
+    det = {**base, "toss": [teams.index(m["toss"]["winner"]), m["toss"]["decision"]] if m["toss"].get("winner") else None, "pl": pl, "inn": I, "ev": ev, "story": story(m, T, W=w), "pre": pre}
     return card, det
+
+
+def index_of(DOS, p, f):
+    """Recent runs, balls, wickets, runs given and balls bowled in one format."""
+    return lab.index_row(p, DOS[p], "")["f"].get(f, [0] * 5) if p in DOS else [0] * 5
 
 
 def main():
     A = pickle.load(open(os.path.join(ROOT, "data", "cache", "archive.pkl"), "rb"))
-    for d in ("m", "p", "f"): shutil.rmtree(os.path.join(OUT, d), ignore_errors=True)
-    sel = [m for m in A if included(m)]; cards = []
+    for d in ("m", "p", "f", "l", "t"): shutil.rmtree(os.path.join(OUT, d), ignore_errors=True)
+    A.sort(key=lambda m: (m["dates"][0], m["id"])); sel = [m for m in A if included(m)]; cards = []; ST = lab.load_styles(A)
+    who = {pid: c for m in A for c, pid in m["reg"].items()}; per = lambda p: {"i": p, "n": full(p, who.get(p, "?"))}
+    buck = lambda m: f"test_{m['gender'][0]}" if m["type"] == "Test" else bucket(m); ven = lambda m: re.sub(r"\W", "", m["venue"].split(",")[0].lower())
+    vname = lambda m: VENUES.get(m["venue"].split(",")[0], m["venue"].split(",")[0]); cd = lambda t: CODE.get(t, t[:3].upper())
+    RV = lab.Rivalry(*ST, full, buck, result, ven, per); pre = {}
+    for m in A:
+        if included(m): pre[m["id"]] = RV.before(m, cd)
+        RV.add(m)
     for m in sel:
-        c, d = build_match(m); cards.append(c); dump(os.path.join(OUT, "m", m["id"] + ".json"), d)
+        c, d = build_match(m, pre[m["id"]], ST); cards.append(c); dump(os.path.join(OUT, "m", m["id"] + ".json"), d)
     cards.sort(key=lambda c: (c["end"], c["id"]), reverse=True); have = {c["id"] for c in cards}
 
     # ------------------------------------------------ player records + duels, one pass over the archive
@@ -228,7 +239,7 @@ def main():
                 x, y = reg.get(b[1]), reg.get(b[2])
                 if x in rec or y in rec:
                     d = duel[(fam, x, y)]; d[0] += b[4]; d[1] += b[6] != "wides"; d[2] += sum(k[0] not in NOT_BOWLER for k in b[7])
-    def person(pid): return {"i": pid, "n": full(pid, cs.get(pid, "?")), **({"k": 1} if pid in PHOTOS else {})}
+    def person(pid): return {"i": pid, "n": full(pid, cs.get(pid, "?"))}
     by = defaultdict(list)
     for (fam, x, y), d in duel.items():
         if d[1] >= {"Test": 30, "ODI": 18, "T20": 12}[fam]:
@@ -238,7 +249,25 @@ def main():
         o = {**person(pid), "team": team.get(pid, ""), "rec": R, "form": {k: [[*z[:2], *z[3:], int(z[1] in have)] for z in f if z[2] == k][:16] for k in ("bat", "bowl")}}
         o["duels"] = {k: [[fam, person(q), *d] for fam, q, d in sorted(by[(pid, k)], key=lambda z: -z[2][1])[:10]] for k in ("bat", "bowl")}
         if PEOPLE.get(pid, {}).get("dob"): o["dob"] = PEOPLE[pid]["dob"]
-        dump(os.path.join(OUT, "p", pid + ".json"), o)
+        o.update(lab.style(*ST, pid)); dump(os.path.join(OUT, "p", pid + ".json"), o)
+    fxd = json.load(open(os.path.join(ROOT, "data", "fixtures.json"))); squad = {p for v in fxd["squads"].values() if isinstance(v, list) for p in v}
+    def last_xi(f, t):
+        """Latest XI in this format: from this series if it has begun, else from any opponent. Tours reuse names, so check the date."""
+        ms = [m for m in A if m["gender"] == "male" and m["league"] != "ipl" and m["type"] == f["type"] and t in m["teams"] and m["dates"][0] < f["date"]]
+        now = [m for m in ms if m["event"].get("name") == f["event"] and (datetime.date.fromisoformat(f["date"]) - datetime.date.fromisoformat(m["dates"][0])).days < 120]
+        m = (now or ms)[-1]; return [m["reg"][p] for p in m["players"][t]], [m["dates"][0], CODE[next(x for x in m["teams"] if x != t)]]
+    XI = {(f["id"], t): last_xi(f, t) for f in fxd["fixtures"] for t in f["teams"]}; squad |= {p for x, _ in XI.values() for p in x}
+    DOS = lab.dossiers(A, want | squad, *ST, full, cd, per)
+    for pid, o in DOS.items(): dump(os.path.join(OUT, "l", pid + ".json"), o)
+    last = {}
+    for m in A:
+        for t, ps in m["players"].items():
+            for c in ps:
+                if m["league"] != "ipl" or m["reg"].get(c) not in last: last[m["reg"].get(c)] = cd(t)
+    fem = {m["reg"].get(c) for m in A if m["gender"] == "female" for t in m["players"].values() for c in t}
+    dump(os.path.join(OUT, "players.json"), sorted(({**lab.index_row(p, o, last.get(p, "")), **({"g": "f"} if p in fem else {})} for p, o in DOS.items() if o["f"]), key=lambda x: x["n"]))
+    TM = lab.teams(A, *ST, full, cd, buck, vname)
+    for k, v in TM.items(): dump(os.path.join(OUT, "t", k + ".json"), v)
 
     # ------------------------------------------------ fixtures
     fx = json.load(open(os.path.join(ROOT, "data", "fixtures.json"))); fixtures = []
@@ -253,8 +282,8 @@ def main():
         fi = [tally(m["innings"][0])["r"] for m in at]
         xi = {}
         for t in (a, b):
-            sq = fx["squads"].get(f"{f['event']}|{f['type']}|{t}"); last = [m for m in men if t in m["teams"] and m["event"].get("name") == f["event"]] or [m for m in men if t in m["teams"]]
-            xi[t] = [p for p in sq if p in rec] if sq else [last[-1]["reg"][p] for p in last[-1]["players"][t]]
+            sq = fx["squads"].get(f"{f['event']}|{f['type']}|{t}")
+            xi[t] = list(sq) if sq else XI[f["id"], t][0]
         fam = f["type"]; du = []
         for t, u in ((a, b), (b, a)):
             for x in xi[t]:
@@ -266,11 +295,16 @@ def main():
         for z in du:
             if seen[z[0]["i"]] < 2 and seen[z[1]["i"]] < 2: pick.append(z); seen[z[0]["i"]] += 1; seen[z[1]["i"]] += 1
         fm = {CODE[t]: [[m["id"] if m["id"] in have else None, "W" if m["outcome"].get("winner") == t else "D" if m["outcome"].get("result") == "draw" else "L" if m["outcome"].get("winner") else "–",
-                         CODE[next(x for x in m["teams"] if x != t)], m["dates"][0]] for m in [m for m in men if t in m["teams"]][-5:]] for t in (a, b)}
-        dump(os.path.join(OUT, "f", f["id"] + ".json"), {**c, "h2h": {"n": len(both), "w": [w(a, both), w(b, both)], "since": both[0]["dates"][0][:4] if both else None,
+                         CODE[next(x for x in m["teams"] if x != t)], m["dates"][0], result(m)] for m in [m for m in men if t in m["teams"]][-5:]] for t in (a, b)}
+        since = "2015-01-01"; here = [m for m in at if m["dates"][0] >= since]; host = [m for m in men if a in m["teams"] and m["dates"][0] >= "2022-01-01" and b in m["teams"]]
+        where = "ground" if len(here) >= 4 else "sides"; P = lab.par(here if where == "ground" else host, f["type"])
+        toss = Counter(m["toss"].get("decision") for m in here if m["toss"].get("decision")); tw = sum(m["toss"].get("winner") == m["outcome"].get("winner") for m in here if m["outcome"].get("winner"))
+        extra = {"b": f"{ {'T20': 't20i', 'ODI': 'odi', 'Test': 'test'}[f['type']]}_m", "v": RV.ground({"type": f["type"], "league": "", "gender": "male", "venue": f["venue"]}), "par": P and {**P, "where": where}, "toss": {"n": sum(toss.values()), "bat": toss["bat"], "won": tw},
+                 "battles": sorted(RV.battles(f["type"], xi[a], xi[b], CODE[a], CODE[b], 5, True) + RV.battles(f["type"], xi[b], xi[a], CODE[b], CODE[a], 5, True), key=lambda z: -(z["o"] * 30 + z["b"])), "mx": [lab.matrix(RV, f["type"], xi[a], xi[b]), lab.matrix(RV, f["type"], xi[b], xi[a])]}
+        dump(os.path.join(OUT, "f", f["id"] + ".json"), {**c, **extra, "h2h": {"n": len(both), "w": [w(a, both), w(b, both)], "since": both[0]["dates"][0][:4] if both else None,
              "last": [{"id": m["id"] if m["id"] in have else None, "date": m["dates"][0], "res": result(m), "city": m["city"]} for m in both[-5:]][::-1]},
              "ground": {"n": len(at), "avg": round(sum(fi) / len(fi)) if fi else None, "first": sum(bool(m["outcome"].get("winner")) and m["outcome"]["winner"] == m["innings"][0]["team"] for m in at), "since": at[0]["dates"][0][:4] if at else None},
-             "duels": pick[:6], "form": fm, "squad": {CODE[t]: [person(p) for p in xi[t]] for t in (a, b)}, "announced": f"{f['event']}|{f['type']}|{a}" in fx["squads"]})
+             "form": fm, "squad": {CODE[t]: [{**per(p), **lab.style(*ST, p), "s": index_of(DOS, p, f["type"])} for p in xi[t]] for t in (a, b)}, "from": {CODE[t]: XI[f["id"], t][1] for t in (a, b)}, "announced": f"{f['event']}|{f['type']}|{a}" in fx["squads"]})
 
     # Leaders over the internationals on the site, men and women separately.
     L = {g: {"runs": defaultdict(lambda: [0, 0, 0]), "wkts": defaultdict(lambda: [0, 0, 0]), "sixes": defaultdict(lambda: [0, 0, 0])} for g in ("male", "female")}
@@ -297,9 +331,7 @@ def main():
         for t in c["teams"]: s["teams"][t["c"]] = t["n"]
     dump(os.path.join(OUT, "index.json"), {"built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "latest": cards[0]["end"],
          "archive": {"matches": len(A), "balls": sum(len(i["balls"]) for m in A for i in m["innings"])}, "matches": cards, "series": list(S.values()), "fixtures": fixtures, "leaders": leaders})
-    cr = [{"n": full(p, d.get("cs", "")), **d["credit"]} for p, d in PEOPLE.items() if p in PHOTOS and "credit" in d]
-    dump(os.path.join(OUT, "credits.json"), sorted(cr, key=lambda x: x["n"]))
-    print(len(cards), "matches,", len(rec), "players,", len(fixtures), "fixtures,", len(S), "series,", len(cr), "photo credits")
+    print(len(cards), "matches,", len(rec), "players,", len(fixtures), "fixtures,", len(S), "series")
 
 
 if __name__ == "__main__":
