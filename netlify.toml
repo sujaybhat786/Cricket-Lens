@@ -13,8 +13,7 @@
   # Vite 8 requires Node 20.19+/22.12+; pin 22 to match local development.
   NODE_VERSION = "22"
 
-# Long-cache the fingerprinted build assets (filenames change on each build).
-[[headers]]
-  for = "/assets/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+[functions]
+  directory = "netlify/functions"
+
+# Headers and redirects live in public/_headers and public/_redirects, which Netlify and Cloudflare Pages both read.

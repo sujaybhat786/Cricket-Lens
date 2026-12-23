@@ -1,0 +1,5 @@
+/match/*  /app.html  200
+/player/*  /app.html  200
+/live  /app.html  200
+/live/*  /app.html  200
+/labs  /app.html  200
