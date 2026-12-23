@@ -1,15 +1,8 @@
-import type { ReactNode } from "react";
 import { A } from "./router";
-import { kit } from "./teams";
 import type { Person } from "./data";
 
-/** Portrait if we hold a freely licensed one, initials otherwise. */
-export function Face({ p, big }: { p: Person; big?: boolean }) {
-  if (!p.k) return <span className="face d" aria-hidden="true">{p.n.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>;
-  return <img className="face" src={big ? `/p/${p.i}.webp` : `/p/s/${p.i}.webp`} alt={big ? `Portrait of ${p.n}` : ""} width={big ? 320 : 104} height={big ? 400 : 130} loading={big ? "eager" : "lazy"} decoding="async" />;
-}
-export const Chip = ({ c }: { c: string }) => <i className="sw" style={{ background: kit(c).fill, boxShadow: "0 0 0 1px var(--line2)" }} />;
-export const Name = ({ p, children }: { p: Person; children?: ReactNode }) => <A to={`/player/${p.i}`}><b>{p.n}</b>{children}</A>;
+/** Initials for everyone, so no player looks more important than another. */
+export const Face = ({ p }: { p: Person; big?: boolean }) => <span className="face d" aria-hidden="true">{p.n.split(" ").filter((w) => !/^(de|van|der|von|du|le)$/.test(w)).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("")}</span>;
 export const Loading = ({ what = "Loading" }) => <div className="skel" role="status"><div className="seamload" /><span className="mute">{what}</span></div>;
 export function Failed({ error, retry, what }: { error?: string; retry: () => void; what: string }) {
   const gone = error === "404";

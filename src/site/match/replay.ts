@@ -6,11 +6,8 @@ export function stateAt(m: Match, pos: number) {
   const b: Ball | undefined = m.all[Math.max(0, Math.min(pos, m.all.length) - 1)];
   const inn = b?.inn ?? 0, tot = m.I.map((q, i) => (i < inn ? q.balls[q.balls.length - 1] : i === inn ? b : undefined));
   const lead = tot.reduce((s, x, i) => s + (x && !m.I[i].so ? (m.I[i].t ? -1 : 1) * x.tot : 0), 0);
-  // The seam: win probability for limited overs, run lead for Tests.
-  const p = m.prob ? (m.I[inn].p?.[b!.i - m.I[inn].start] ?? m.I[1]?.p?.at(-1) ?? 50) : 50 + 50 * Math.tanh(lead / 230);
-  // Once it is won the winner's colour takes the field; the seam comes to rest clear of the type.
-  const split = pos >= m.all.length && m.win !== undefined ? (m.win ? 0 : 100) : Math.max(9, Math.min(91, p));
-  return { b, inn, tot, lead, p, split };
+  const p = m.prob ? (m.I[inn].p?.[b!.i - m.I[inn].start] ?? m.I[1]?.p?.at(-1) ?? 50) : 50;
+  return { b, inn, tot, lead, p };
 }
 export type State = ReturnType<typeof stateAt>;
 export const cardAt = (m: Match, inn: number, pos: number) => scorecard(m.I[inn], Math.max(0, pos - m.I[inn].start));

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { kits } from "../teams";
+import { TEAM } from "../../viz/common";
 import { short, type Match } from "../data";
 
 interface Over { inn: number; ov: number; r: number; w: number; t: 0 | 1; end: number; bw: number }
 /** The match as a stadium: one tower per over, set round the boundary, one ring per innings. Drawn on a 2D canvas with its own small camera. */
-export function Skyline({ m, pos, light, seek }: { m: Match; pos: number; light: string; seek: (p: number) => void }) {
+export function Skyline({ m, pos, seek }: { m: Match; pos: number; seek: (p: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null), cam = useRef({ yaw: -.6, v: 0, drag: false, t0: 0 }), posRef = useRef(pos), hov = useRef<Over | null>(null), hits = useRef<{ x: number; y: number; h: number; w: number; o: Over }[]>([]);
   const [cap, setCap] = useState<Over | null>(null);
   posRef.current = pos;
@@ -15,12 +15,12 @@ export function Skyline({ m, pos, light, seek }: { m: Match; pos: number; light:
   }, [m]);
 
   useEffect(() => {
-    const c = ref.current!, g = c.getContext("2d")!, k = kits(m.teams[0].c, m.teams[1].c), st = getComputedStyle(c), V = (n: string) => st.getPropertyValue(n).trim();
+    const c = ref.current!, g = c.getContext("2d")!, st = getComputedStyle(c), V = (n: string) => st.getPropertyValue(n).trim();
     const T = { turf: V("--turf"), turf2: V("--turf2"), ink: V("--ink"), wk: V("--wkt"), sunk: V("--sunk"), mute: V("--mute") };
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, rings = Math.max(...overs.map((o) => o.inn)) + 1, top = Math.max(...overs.map((o) => o.r), 12);
     const per = Array.from({ length: rings }, (_, i) => Math.max(m.type === "Test" ? 60 : 0, ...overs.filter((o) => o.inn === i).map((o) => o.ov + 1), m.type === "ODI" ? 50 : m.type === "Test" ? 0 : 20));
     const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), shade = (h: string, f: number) => `rgb(${rgb(h).map((x) => Math.round(f > 1 ? x + (255 - x) * (f - 1) : x * f)).join()})`;
-    const col = [k[0][light as "day"], k[1][light as "day"]], pal = col.map((h) => [shade(h, .58), shade(h, .8), shade(h, 1), shade(h, 1.28)]);
+    const col = TEAM, pal = col.map((h) => [shade(h, .58), shade(h, .8), shade(h, 1), shade(h, 1.28)]);
     let id = 0, on = false, born = 0, last = 0;
     const frame = (t: number) => {
       if (!on) return; born ||= t; const dt = Math.min(50, t - (last || t)); last = t;
@@ -31,7 +31,7 @@ export function Skyline({ m, pos, light, seek }: { m: Match; pos: number; light:
       const P = (x: number, y: number, z: number): [number, number, number] => { const X = x * cy - y * sy, Y = x * sy + y * cy, d = D + Y * cp - z * sp, u = -Y * sp - z * cp; return [W / 2 + (X / d) * F, H * .54 + (u / d) * F, d]; };
       const disc = (r: number, f: string) => { g.beginPath(); for (let i = 0; i <= 72; i++) { const a = (i / 72) * 6.2832, q = P(Math.cos(a) * r, Math.sin(a) * r, 0); g.lineTo(q[0], q[1]); } g.fillStyle = f; g.fill(); };
       disc(1.24, T.turf); for (let i = 5; i > 0; i--) disc(i * .235, i % 2 ? T.turf2 : T.turf);
-      g.fillStyle = light === "day" ? "#e2cf9e" : "#c9b27c"; g.beginPath(); for (const [x, y] of [[-.03, -.17], [.03, -.17], [.03, .17], [-.03, .17]]) { const q = P(x, y, .001); g.lineTo(q[0], q[1]); } g.fill();
+      g.fillStyle = "#c9b27c"; g.beginPath(); for (const [x, y] of [[-.03, -.17], [.03, -.17], [.03, .17], [-.03, .17]]) { const q = P(x, y, .001); g.lineTo(q[0], q[1]); } g.fill();
       const grow = still ? 1 : Math.min(1, (t - born) / 1500), draw: [number, () => void][] = [], hit: typeof hits.current = [];
       for (const o of overs) {
         const R = 1.12 - o.inn * (rings > 2 ? .19 : .25), n = per[o.inn], a = (o.ov / n) * 5.95 - 1.42, wd = Math.min(.062, (2.45 * R) / n), dp = rings > 2 ? .062 : .08, live = o.end <= posRef.current || posRef.current >= m.all.length, e = Math.max(0, Math.min(1, grow * 1.8 - (o.ov / n) * .8)), h = (.012 + (o.r / top) * .62) * (1 - (1 - e) ** 3), ca = Math.cos(a), sa = Math.sin(a);
@@ -51,7 +51,7 @@ export function Skyline({ m, pos, light, seek }: { m: Match; pos: number; light:
     };
     const io = new IntersectionObserver(([x]) => { if (x.isIntersecting && !on) { on = true; last = 0; id = requestAnimationFrame(frame); } else if (!x.isIntersecting) { on = false; cancelAnimationFrame(id); } }, { threshold: .05 });
     io.observe(c); return () => { on = false; io.disconnect(); cancelAnimationFrame(id); };
-  }, [m, overs, light]);
+  }, [m, overs]);
 
   const find = (e: React.PointerEvent) => { const r = ref.current!.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best: Over | null = null, bd = 18; for (const h of hits.current) { const dx = Math.abs(h.x - x), dy = y < h.y ? h.y - y : y > h.y + h.h ? y - h.y - h.h : 0, d = dx + dy * 1.4; if (d < Math.max(bd, 0) && dx < h.w + 6) { bd = d; best = h.o; } } return best; };
   const moved = useRef(0);

@@ -1,6 +1,6 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
-/p/*
+/flags/*
   Cache-Control: public, max-age=2592000
 /og/*
   Cache-Control: public, max-age=86400

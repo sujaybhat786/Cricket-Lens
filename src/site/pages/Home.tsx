@@ -3,29 +3,29 @@ import { decode, useData, type Index, type MatchDoc } from "../data";
 import { Failed, Loading } from "../ui";
 import { A } from "../router";
 import { stateAt, useReplay } from "../match/replay";
-import { MatchFlood, Strip } from "../match/Flood";
+import { MatchHero } from "../match/Hero";
+import { Strip } from "../match/Strip";
+import { BRAND } from "../brand";
 import { useLive, type LiveMatch } from "../live";
 import { countdown, FixtureRow, Leaders, LiveRow, local, MatchCard, phase, useNow } from "./parts";
 import { day, type Fixture, type Match } from "../data";
-import type { SetLight } from "../App";
-import { useLight } from "../App";
 
-function Hero({ m, next, now, light }: { m: Match; next?: Fixture; now: number; light: "day" | "night" }) {
+function Hero({ m, next, now}: { m: Match; next?: Fixture; now: number }) {
   const r = useReplay(m), s = useMemo(() => stateAt(m, r.pos), [m, r.pos]), p = next && phase(next, now);
   return <>
-    <A to={`/match/${m.id}`} aria-label={`${m.teams[0].n} v ${m.teams[1].n}, ${m.res}. Open the match`}><MatchFlood m={m} s={s} r={r} /></A>
+    <A to={`/match/${m.id}`} aria-label={`${m.teams[0].n} v ${m.teams[1].n}, ${m.res}. Open the match`}><MatchHero m={m} s={s} r={r} /></A>
     <div className="deck"><div className="wrap" style={{ paddingBlock: "14px 18px" }}>
-      <Strip m={m} r={r} light={light} />
+      <Strip m={m} r={r} />
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
         <button className="btn" onClick={r.toggle}>{r.playing ? "Pause" : r.pos >= r.N || r.intro ? "Watch it back in a minute" : "Play on"}</button>
-        <A className="btn q" to={`/match/${m.id}`}>Open the match</A>
+        <A className="btn q" to={`/match/${m.id}`}>Open the Match Lab</A>
         {next && <A to={`/preview/${next.id}`} style={{ marginLeft: "auto" }} className="r"><span className="mute">Next: {next.no}, {next.city}, {day(next.start ?? next.date)}{next.start ? `, ${local(next)}` : ""}</span><br /><b className="d" style={{ fontSize: 24 }}>{p === "soon" ? (next.start ? `Starts in ${countdown(Date.parse(next.start) - now)}` : "See the preview") : "Being played now"}</b></A>}
       </div>
     </div></div>
   </>;
 }
 
-export default function Home({ setLight }: { setLight: SetLight }) {
+export default function Home() {
   const { data: ix, error, retry } = useData<Index>("index.json"), now = useNow();
   const [pick, setPick] = useState(0), [g, setG] = useState<"m" | "f">("m");
   const L = useLive<{ matches: LiveMatch[] }>();
@@ -42,16 +42,15 @@ export default function Home({ setLight }: { setLight: SetLight }) {
     return out.sort((a, b) => a.w.localeCompare(b.w)).slice(0, 4);
   }, [ix]);
   const h = heads[pick], doc = useData<MatchDoc>(h ? `m/${h.last}.json` : null), m = useMemo(() => (doc.data ? decode(doc.data) : null), [doc.data]);
-  const light = h?.type === "Test" ? "day" : "night"; useLight(setLight, light);
   if (error) return <Failed error={error} retry={retry} what="page" />;
   if (!ix || !h) return <Loading what="Loading the scoreboard" />;
   const liveNow = L.data?.matches.filter((x) => x.started && !x.ended) ?? [];
   const upcoming = ix.fixtures.filter((f) => !f.result && phase(f, now) !== "over").sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date));
   const big = new Set(heads.map((x) => x.sid)), three = ix.matches.filter((c) => big.has(c.sid)).slice(0, 9), recent = ix.matches.filter((c) => c.type !== "IPL" && !big.has(c.sid)).slice(0, 9), pend = ix.fixtures.filter((f) => f.result);
   return <>
-    <h1 className="sr">CricLens: every ball of international cricket, replayed</h1>
+    <h1 className="sr">{BRAND}: every ball of international cricket, taken apart</h1>
     <div className="wrap" style={{ paddingBlock: 10 }}><div className="seg" role="group" aria-label="Series">{heads.map((x, i) => <button key={x.sid} aria-pressed={i === pick} onClick={() => setPick(i)}>{x.name}</button>)}</div></div>
-    {m && m.id === h.last ? <Hero key={m.id} m={m} next={h.next} now={now} light={light} /> : doc.error ? <Failed error={doc.error} retry={doc.retry} what="match" /> : <div style={{ minHeight: 560 }}><Loading what="Loading the match" /></div>}
+    {m && m.id === h.last ? <Hero key={m.id} m={m} next={h.next} now={now} /> : doc.error ? <Failed error={doc.error} retry={doc.retry} what="match" /> : <div style={{ minHeight: 560 }}><Loading what="Loading the match" /></div>}
     {liveNow.length > 0 && <section className="sec wrap"><h2 className="d h2">Live now</h2><ul>{liveNow.map((x) => <LiveRow key={x.id} m={x} />)}</ul></section>}
     <section className="sec wrap"><h2 className="d h2">Coming up</h2><ul>{upcoming.slice(0, 6).map((f) => <FixtureRow key={f.id} f={f} now={now} />)}</ul></section>
     <section className="sec wrap"><h2 className="d h2">{heads.length === 3 ? "The big three series" : "The big series"}</h2>

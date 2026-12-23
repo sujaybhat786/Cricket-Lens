@@ -46,3 +46,8 @@ export function kits(a: string, b: string): [Kit, Kit] {
   return [A, dist(A.fill, b0.fill) < 0.2 && dist(A.fill, b1.fill) > dist(A.fill, b0.fill) ? b1 : b0];
 }
 export const kit = (c: string): Kit => (KITS[c] ?? [NONE, NONE])[0];
+
+const CODES: Record<string, string> = { India: "IND", Australia: "AUS", England: "ENG", "South Africa": "SA", "New Zealand": "NZ", "West Indies": "WI", Pakistan: "PAK", "Sri Lanka": "SL", Bangladesh: "BAN", Afghanistan: "AFG", Ireland: "IRE", Zimbabwe: "ZIM", "Chennai Super Kings": "CSK", "Delhi Capitals": "DC", "Gujarat Titans": "GT", "Kolkata Knight Riders": "KKR", "Lucknow Super Giants": "LSG", "Mumbai Indians": "MI", "Punjab Kings": "PBKS", "Rajasthan Royals": "RR", "Royal Challengers Bengaluru": "RCB", "Sunrisers Hyderabad": "SRH" };
+export const codeOf = (n: string) => CODES[n] ?? n.slice(0, 3).toUpperCase();
+/** National sides fly their flag. The IPL sides and West Indies, who have no national flag, fly plain team colours. */
+export const FLAGS = new Set(["IND", "SL", "AUS", "NZ", "SA", "ENG", "PAK", "BAN", "AFG", "IRE", "ZIM"]);

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 
 export interface TeamRef { n: string; c: string }
-export interface Person { i: string; n: string; k?: 1 }
+/** h batting hand, b bowling type, w keeps wicket, u those facts are uncertain */
+export interface Style { h?: "R" | "L"; b?: string; w?: 1; u?: 1 }
+export interface Person extends Style { i: string; n: string }
 export interface Card {
   id: string; type: string; g: "m" | "f"; teams: [TeamRef, TeamRef]; date: string; end: string; venue: string; city: string; event: string; sid: string;
   no: string; res: string; win?: 0 | 1; pom?: Person[]; sc: [number, number, number, number, number][]; sp?: number[];
@@ -21,11 +23,17 @@ export interface RawInnings {
   z?: number[]; y?: [number, number][]; dec?: 1; so?: 1; p?: number[]; tg?: [number, number];
 }
 export type Ev = [inn: number, ball: number, kind: string, text: string, weight: number, swing?: number];
-export interface MatchDoc extends Omit<Card, "sc" | "sp"> { toss: [number, string] | null; pl: (Person & { t: 0 | 1 })[]; inn: RawInnings[]; ev: Ev[]; story: string[] }
+export interface MatchDoc extends Omit<Card, "sc" | "sp"> { toss: [number, string] | null; pl: (Person & { t: 0 | 1 })[]; inn: RawInnings[]; ev: Ev[]; story: string[]; pre: Pre }
+export interface Ground { m: number; avg: number | null; ch: number | null; spin: [number | null, number]; pace: [number | null, number]; since: string }
+export interface Battle { x: Person; y: Person; cx: string; cy: string; r: number; b: number; o: number; m: number; s?: string }
+/** The match as it looked that morning. Nothing in here saw the match itself. */
+export interface Pre { h: { n: number; w: Record<string, number>; since: string | null; last: [string, string, string][] }; v: Ground | null; b: Battle[] }
+export interface Squaddie extends Person { s: [runs: number, faced: number, wkts: number, given: number, bowled: number] }
 export interface Preview extends Fixture {
+  b: string; v: Ground | null; par: { n: number; lo: number[]; mid: number[]; hi: number[]; tot: [number, 0 | 1][]; where: "ground" | "sides" } | null; toss: { n: number; bat: number; won: number };
+  battles: Battle[]; mx: { x: string[]; y: string[]; c: (0 | [number, number, number])[][] }[];
   h2h: { n: number; w: [number, number]; since: string | null; last: { id: string | null; date: string; res: string; city: string }[] };
-  ground: { n: number; avg: number | null; first: number; since: string | null };
-  duels: [Person, Person, string, string, number, number, number][]; form: Record<string, [string | null, string, string, string][]>; squad: Record<string, Person[]>; announced: boolean;
+  ground: { n: number; avg: number | null; first: number; since: string | null }; form: Record<string, [string | null, string, string, string, string][]>; squad: Record<string, Squaddie[]>; from: Record<string, [string, string]>; announced: boolean;
 }
 export interface Rec { m: number; i: number; r: number; b: number; o: number; h: [number, boolean]; "50": number; "100": number; "4": number; "6": number; bb: number; br: number; w: number; "5": number; best: [number, number] }
 export interface PlayerDoc extends Person {

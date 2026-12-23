@@ -2,10 +2,8 @@ import { useState } from "react";
 import { useData, type Index } from "../data";
 import { Failed, Loading } from "../ui";
 import { FixtureRow, MatchCard, phase, useNow } from "./parts";
-import { useLight, type SetLight } from "../App";
 
-export default function Matches({ setLight, sid }: { setLight: SetLight; sid?: string }) {
-  useLight(setLight, "night");
+export default function Matches({ sid }: { sid?: string }) {
   const { data: ix, error, retry } = useData<Index>("index.json"), [t, setT] = useState("All"), [g, setG] = useState("all"), [n, setN] = useState(24), now = useNow(30000);
   if (error) return <Failed error={error} retry={retry} what="page" />;
   if (!ix) return <Loading />;

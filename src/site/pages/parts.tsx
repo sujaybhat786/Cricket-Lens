@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
 import { A } from "../router";
-import { kits } from "../teams";
-import { Chip, Face } from "../ui";
+import { TEAM } from "../../viz/common";
+import { Mini } from "../match/Flag";
+import { Face } from "../ui";
 import type { LiveMatch } from "../live";
 import { day, gender, overs, score, span, type Card, type Fixture, type Leader } from "../data";
 
 export function MatchCard({ c }: { c: Card }) {
-  const k = kits(c.teams[0].c, c.teams[1].c), N = c.sc.reduce((s, x) => s + x[3], 0) || 1;
+  const N = c.sc.reduce((s, x) => s + x[3], 0) || 1;
   return (
     <A className="card" to={`/match/${c.id}`}>
       <div className="top"><span>{c.type === "Test" ? c.no : `${c.no}`}{gender(c) && `, ${gender(c)}`}</span><span className="nw">{span(c.date, c.end)}</span></div>
-      <div className="rows">{[0, 1].map((t) => <div key={t} className={`row ${c.win === 1 - t ? "lost" : ""}`}><span className="d">{c.teams[t].c}</span><span className="sc d">{c.sc.filter((x) => x[0] === t).map((x) => score(x[1], x[2], x[4])).join(" & ") || "–"}</span></div>)}</div>
+      <div className="rows">{[0, 1].map((t) => <div key={t} className={`row ${c.win === 1 - t ? "lost" : ""}`}><Mini c={c.teams[t].c} /><span className="d">{c.teams[t].c}</span><span className="sc d">{c.sc.filter((x) => x[0] === t).map((x) => score(x[1], x[2], x[4])).join(" & ") || "–"}</span></div>)}</div>
       <p className="fin">{c.res}</p>
-      <svg className="tug" viewBox="0 0 240 26" preserveAspectRatio="none" aria-hidden="true">
-        {c.sp ? <><rect width="240" height="26" fill={k[1].fill} /><path fill={k[0].fill} d={`M0 26${c.sp.map((p, i) => `L${((i / 23) * 240).toFixed(1)} ${(26 - p * .26).toFixed(1)}`).join("")}L240 26Z`} /></>
-          : c.sc.reduce<{ x: number; e: React.ReactNode[] }>((a, x, i) => { const w = (x[3] / N) * 240; a.e.push(<rect key={i} x={a.x} width={Math.max(.5, w - 1.5)} height="26" fill={k[x[0]].fill} />); return { x: a.x + w, e: a.e }; }, { x: 0, e: [] }).e}
+      <svg className="tug" viewBox="0 0 240 34" preserveAspectRatio="none" aria-hidden="true">
+        {c.sp ? (() => { const L = c.sp.map((p, i) => `${((i / (c.sp!.length - 1)) * 240).toFixed(1)} ${(33 - p * .32).toFixed(1)}`).join("L"); return <><path d={`M0 17L${L}L240 17Z`} fill={TEAM[0]} opacity=".14" /><path d="M0 17H240" stroke="#2a3a32" strokeDasharray="3 4" /><path d={`M${L}`} fill="none" stroke={TEAM[0]} strokeWidth="2" vectorEffect="non-scaling-stroke" /></>; })()
+          : c.sc.reduce<{ x: number; e: React.ReactNode[] }>((a, x, i) => { const w = (x[3] / N) * 240; a.e.push(<rect key={i} x={a.x} y="26" width={Math.max(.5, w - 1.5)} height="8" fill={TEAM[x[0]]} />); return { x: a.x + w, e: a.e }; }, { x: 0, e: [] }).e}
       </svg>
     </A>
   );
@@ -31,7 +32,7 @@ export function FixtureRow({ f, now }: { f: Fixture; now: number }) {
   return (
     <li><A className="fx" to={`/preview/${f.id}`}>
       <span><b style={{ display: "block" }}>{day(f.start ?? f.date)}</b><span className="mute" style={{ fontSize: 14.5 }}>{p === "result" ? "Result" : local(f)}</span></span>
-      <span className="vs d"><Chip c={f.teams[0].c} />{f.teams[0].n} v <Chip c={f.teams[1].c} />{f.teams[1].n}</span>
+      <span className="vs d"><Mini c={f.teams[0].c} />{f.teams[0].n} v <Mini c={f.teams[1].c} />{f.teams[1].n}</span>
       <span className="mute">{f.no}, {f.city}</span>
       <span className="r"><b>{p === "result" ? f.result : p === "soon" ? (f.start && Date.parse(f.start) - now < 2 * 864e5 ? countdown(Date.parse(f.start) - now) : "Preview") : p === "on" ? "Being played now" : "Awaiting records"}</b></span>
     </A></li>
@@ -39,9 +40,8 @@ export function FixtureRow({ f, now }: { f: Fixture; now: number }) {
 }
 export function Leaders({ t, L }: { t: string; L: Leader[] }) {
   if (!L.length) return null; const [a, ...r] = L;
-  const lead = L.find((x) => x.k && x.v === a.v) ?? a;
   return <div><h3 className="d h3">{t}</h3>
-    <A to={`/player/${lead.i}`} className="ld one"><Face p={lead} big /><div><div className="d">{lead.v}</div><b>{lead.n}</b><br /><span className="mute">{lead.team}, {lead.sub}</span></div></A>
-    {(lead === a ? r : L.filter((x) => x !== lead)).map((x) => <A key={x.i} to={`/player/${x.i}`} className="ld"><Face p={x} /><div><b>{x.n}</b><br /><span className="mute">{x.team}, {x.sub}</span></div><div className="d">{x.v}</div></A>)}</div>;
+    <A to={`/player/${a.i}`} className="ld one"><Face p={a} big /><div><div className="d">{a.v}</div><b>{a.n}</b><br /><span className="mute">{a.team}, {a.sub}</span></div></A>
+    {r.map((x) => <A key={x.i} to={`/player/${x.i}`} className="ld"><Face p={x} /><div><b>{x.n}</b><br /><span className="mute">{x.team}, {x.sub}</span></div><div className="d">{x.v}</div></A>)}</div>;
 }
-export const LiveRow = ({ m }: { m: LiveMatch }) => <li><A className="fx" to={`/live/${m.id}`}><span><b style={{ color: "var(--wkt)" }}>Live</b><br /><span className="mute" style={{ fontSize: 14.5 }}>{m.type}{m.g === "f" ? ", Women" : ""}</span></span><span className="vs d"><Chip c={m.teams[0].c} />{m.teams[0].n} v <Chip c={m.teams[1].c} />{m.teams[1].n}</span><span className="mute">{m.status}</span><span className="r">{m.sc.map((s, i) => <b key={i} style={{ display: "block" }}>{m.teams[s.t].c} {score(s.r, s.w)} <span className="mute">({overs(s.n)})</span></b>)}</span></A></li>;
+export const LiveRow = ({ m }: { m: LiveMatch }) => <li><A className="fx" to={`/live/${m.id}`}><span><b style={{ color: "var(--wkt)" }}>Live</b><br /><span className="mute" style={{ fontSize: 14.5 }}>{m.type}{m.g === "f" ? ", Women" : ""}</span></span><span className="vs d"><Mini c={m.teams[0].c} />{m.teams[0].n} v <Mini c={m.teams[1].c} />{m.teams[1].n}</span><span className="mute">{m.status}</span><span className="r">{m.sc.map((s, i) => <b key={i} style={{ display: "block" }}>{m.teams[s.t].c} {score(s.r, s.w)} <span className="mute">({overs(s.n)})</span></b>)}</span></A></li>;
