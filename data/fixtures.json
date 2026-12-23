@@ -1,0 +1,20 @@
+{
+  "_comment": "Hand-kept fixtures. Facts checked 2026-12-24 against the Wikipedia tour pages plus Wisden (SA v Eng start times) and Cricket Australia / MCG (Boxing Day start). start is UTC; null = not confirmed. Once Cricsheet publishes a match, the archive page replaces the fixture automatically (matched on date + teams + format).",
+  "fixtures": [
+    {"id": "ind-sl-t20i-1", "type": "T20", "teams": ["Sri Lanka", "India"], "date": "2026-12-22", "start": "2026-12-22T13:30Z", "venue": "Niranjan Shah Stadium", "city": "Rajkot", "event": "Sri Lanka tour of India", "no": "1st T20I", "result": "India won by 5 wickets", "winner": "India", "scores": ["168/8 (20)", "169/5 (16.3)"], "pom": "Axar Patel"},
+    {"id": "ind-sl-t20i-2", "type": "T20", "teams": ["India", "Sri Lanka"], "date": "2026-12-24", "start": "2026-12-24T13:30Z", "venue": "Barabati Stadium", "city": "Cuttack", "event": "Sri Lanka tour of India", "no": "2nd T20I"},
+    {"id": "aus-nz-test-3", "type": "Test", "teams": ["Australia", "New Zealand"], "date": "2026-12-26", "start": "2026-12-25T23:30Z", "venue": "Melbourne Cricket Ground", "city": "Melbourne", "event": "New Zealand tour of Australia", "no": "3rd Test"},
+    {"id": "sa-eng-test-2", "type": "Test", "teams": ["South Africa", "England"], "date": "2026-12-26", "start": "2026-12-26T08:00Z", "venue": "SuperSport Park", "city": "Centurion", "event": "England tour of South Africa", "no": "2nd Test"},
+    {"id": "ind-sl-t20i-3", "type": "T20", "teams": ["India", "Sri Lanka"], "date": "2026-12-27", "start": "2026-12-27T13:30Z", "venue": "Maharashtra Cricket Association Stadium", "city": "Pune", "event": "Sri Lanka tour of India", "no": "3rd T20I"},
+    {"id": "sa-eng-test-3", "type": "Test", "teams": ["South Africa", "England"], "date": "2027-01-03", "start": "2027-01-03T08:00Z", "venue": "Newlands", "city": "Cape Town", "event": "England tour of South Africa", "no": "3rd Test"},
+    {"id": "aus-nz-test-4", "type": "Test", "teams": ["Australia", "New Zealand"], "date": "2027-01-04", "start": null, "venue": "Sydney Cricket Ground", "city": "Sydney", "event": "New Zealand tour of Australia", "no": "4th Test"},
+    {"id": "sa-eng-odi-1", "type": "ODI", "teams": ["South Africa", "England"], "date": "2027-01-10", "start": "2027-01-10T08:00Z", "venue": "Boland Park", "city": "Paarl", "event": "England tour of South Africa", "no": "1st ODI"},
+    {"id": "sa-eng-odi-2", "type": "ODI", "teams": ["South Africa", "England"], "date": "2027-01-13", "start": "2027-01-13T11:30Z", "venue": "Mangaung Oval", "city": "Bloemfontein", "event": "England tour of South Africa", "no": "2nd ODI"},
+    {"id": "sa-eng-odi-3", "type": "ODI", "teams": ["South Africa", "England"], "date": "2027-01-15", "start": "2027-01-15T11:30Z", "venue": "Mangaung Oval", "city": "Bloemfontein", "event": "England tour of South Africa", "no": "3rd ODI"}
+  ],
+  "squads": {
+    "_comment": "Announced T20I squads, register ids. Test previews use each side's XI from the last match of the series.",
+    "Sri Lanka tour of India|T20|India": ["85ec8e33", "b0482a1d", "5b7ab5a9", "fffa744b", "a4e37e47", "752f7486", "2e171977", "f29185a1", "244048f6", "470f446b", "80b2fb19"],
+    "Sri Lanka tour of India|T20|Sri Lanka": ["5d1e7582", "327b58d3", "dabbd0ae", "e4bf3570", "84212ffb", "5750bcb4", "08548b13", "8ee36b18", "3ff033bb", "f24c6701", "ee1b6c27", "07b6c3c1", "03a83c50", "a5c48ed1"]
+  }
+}

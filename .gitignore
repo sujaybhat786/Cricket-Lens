@@ -18,3 +18,8 @@ dist/
 
 # Full rescope fetch (739MB, 4,490 matches) — kept locally, never committed
 data/raw_all/
+
+# Downloads and intermediate files; rebuilt by `npm run data`
+data/archive/
+data/cache/
+data/photos/
