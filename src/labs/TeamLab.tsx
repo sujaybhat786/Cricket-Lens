@@ -1,288 +1,54 @@
-import { useEffect, useMemo, useState } from "react";
-import type { Meta, Team, MatchIndexEntry } from "../data/types";
-import { PACE_TYPES, SPIN_TYPES, PHASE_NAMES } from "../data/types";
-import { loadTeam } from "../data/api";
+import { useMemo, useState } from "react";
+import type { SquadRow, TeamBook, TeamRow, VenueRow } from "../data/types";
+import { PACE_TYPES, SPIN_TYPES } from "../data/types";
+import { useFmt, type Fmt } from "../data/format";
+import { dayYear, useData, type Index } from "../site/data";
+import { A } from "../site/router";
 import { useStore } from "../state/store";
 import { Panel } from "../components/Panel";
 import { StatTile } from "../components/Shell";
+import { Mini } from "../site/match/Flag";
 import { Radar } from "../viz/SmallCharts";
-import type { RadarAxis } from "../viz/SmallCharts";
-import { useTip } from "../components/Tooltip";
+import { rate, teamRadar } from "./skills";
 
-interface SquadCard {
-  name: string; bat: string; bowl: string | null; wk: boolean; uncertain: boolean;
-  runs: number; sr: number | null; ballsFaced: number; ppSR: number | null; deathSR: number | null;
-  wkts: number; econ: number | null; ballsBowled: number;
-  ppEcon: number | null; ppBalls: number; deathEcon: number | null; deathBalls: number;
-}
-type TeamFull = Team & { squadCards: SquadCard[] };
-
-const norm = (v: number | null, lo: number, hi: number) =>
-  v == null ? 0 : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
-
-function teamRadar(t: TeamFull, meta: Meta): RadarAxis[] {
-  const cards = t.squadCards;
-  const depth = cards.filter((c) => c.ballsFaced >= 60 && (c.sr ?? 0) >= 120).length;
-  const ppRR = t.batPhase["1"]?.rr ?? null;
-  const compPP = meta.competition.phase["1"]?.rr ?? 9;
-  const deathEcon = t.bowlPhase["3"]?.rr ?? null;
-  const spinBalls = cards.filter((c) => c.bowl && SPIN_TYPES.includes(c.bowl)).reduce((s, c) => s + c.ballsBowled, 0);
-  const paceBalls = cards.filter((c) => c.bowl && PACE_TYPES.includes(c.bowl)).reduce((s, c) => s + c.ballsBowled, 0);
-  const fielding = (t.catches + 2 * t.runOuts) / Math.max(1, t.played);
-  return [
-    { label: "Bat\ndepth", value: norm(depth, 2, 8), raw: `${depth} batters with ≥60 balls @ SR 120+` },
-    { label: "PP\nattack", value: norm(ppRR, compPP - 2, compPP + 2), raw: `powerplay RR ${ppRR ?? "–"} (comp avg ${compPP})` },
-    { label: "Death\nbowl", value: 1 - norm(deathEcon, 8, 13), raw: `death-overs economy ${deathEcon ?? "–"}` },
-    { label: "Spin", value: norm(spinBalls, 100, 900), raw: `${Math.round(spinBalls / 6)} overs of spin in dataset` },
-    { label: "Pace", value: norm(paceBalls, 200, 1200), raw: `${Math.round(paceBalls / 6)} overs of pace in dataset` },
-    { label: "Field", value: norm(fielding, 3, 8), raw: `${fielding.toFixed(1)} (catches + 2×run-outs) per match — soft proxy` },
-  ];
+/** Runs scored and conceded an over in each phase, with the competition average marked. */
+export function PhaseBars({ t, b, f }: { t: TeamRow; b: TeamBook; f: Fmt }) {
+  const top = Math.max(...[...t.bat, ...t.bowl, ...b.comp].map((x) => rate(x) ?? 0)) * 1.12;
+  return <div className="stack">{f.names.map((n, i) => { const c = rate(b.comp[i]) ?? 0; return <div key={n}><p className="mono hint">{n}, average {c}</p>{([["Scores", rate(t.bat[i]), "var(--accent)"], ["Concedes", rate(t.bowl[i]), "var(--blue)"]] as const).map(([l, v, k]) => <div key={l} className="pbar"><span>{l}</span><div><i style={{ width: `${((v ?? 0) / top) * 100}%`, background: k }} /><u style={{ left: `${(c / top) * 100}%` }} /></div><b>{v ?? "–"}</b></div>)}</div>; })}<p className="mono hint">The white mark is the average. Scoring above it is good, conceding below it is good.</p></div>;
 }
 
-function PhaseDominance({ team, meta }: { team: TeamFull; meta: Meta }) {
-  const { show, hide } = useTip();
-  const rows = ([1, 2, 3] as const).map((ph) => ({
-    ph,
-    bat: team.batPhase[`${ph}`]?.rr ?? null,
-    bowl: team.bowlPhase[`${ph}`]?.rr ?? null,
-    comp: meta.competition.phase[`${ph}`]?.rr ?? null,
-  }));
-  const max = 13;
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {rows.map((r) => (
-        <div key={r.ph}>
-          <div className="mono" style={{ fontSize: 10, color: "var(--ink-3)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.12em" }}>
-            {PHASE_NAMES[r.ph]} <span style={{ color: "var(--ink-3)" }}>· comp avg {r.comp}</span>
-          </div>
-          {[
-            ["batting RR", r.bat, "var(--accent-dim)"],
-            ["bowling econ", r.bowl, "var(--c4)"],
-          ].map(([label, v, color]) => (
-            <div key={label as string} style={{ display: "grid", gridTemplateColumns: "90px 1fr 44px", gap: 10, alignItems: "center", marginBottom: 3 }}
-              onMouseMove={(e) => show(e.clientX, e.clientY, <span>{label}: {v ?? "–"} vs competition {r.comp}</span>)}
-              onMouseLeave={hide}>
-              <span className="mono" style={{ fontSize: 10, color: "var(--ink-2)" }}>{label}</span>
-              <div style={{ background: "rgba(148,170,200,0.07)", height: 12, borderRadius: 4, position: "relative" }}>
-                <div style={{ width: `${((v as number ?? 0) / max) * 100}%`, height: "100%", background: color as string, borderRadius: 4, opacity: 0.85 }} />
-                {r.comp != null && <div style={{ position: "absolute", left: `${(r.comp / max) * 100}%`, top: -2, bottom: -2, width: 1.6, background: "var(--ink-2)" }} />}
-              </div>
-              <span className="mono" style={{ fontSize: 11, textAlign: "right" }}>{v ?? "–"}</span>
-            </div>
-          ))}
-        </div>
-      ))}
-      <div className="mono" style={{ fontSize: 9.5, color: "var(--ink-3)" }}>│ marker = competition average (batting: higher is better · bowling: lower is better)</div>
+function XIBuilder({ t, f }: { t: TeamRow; f: Fmt }) {
+  const [xi, set] = useState<string[]>([]), P = t.sq.filter((c) => xi.includes(c.i)), min = f.key === "Test" ? 120 : 24, has = (K: string[]) => P.filter((c) => c.b && K.includes(c.b) && c.bowl[1] >= min), spin = has(SPIN_TYPES), pace = has(PACE_TYPES), left = P.filter((c) => c.h === "L").length, N = (L: SquadRow[]) => L.map((x) => x.n.split(" ").pop()).join(", ");
+  const late = P.filter((c) => c.p[2][1] >= 18 && (c.p[2][0] / c.p[2][1]) * 6 <= f.team.death[1] * .82), early = P.filter((c) => c.p[0][1] >= 18), keep = P.filter((c) => c.w), arm = P.filter((c) => c.b && ["LF", "LM", "SLA", "LWS"].includes(c.b)), need = f.key === "Test" ? 4 : 5;
+  const checks: [boolean, string][] = [[keep.length > 0, keep.length ? `Keeper: ${N(keep)}` : "No wicketkeeper picked"], [spin.length + pace.length >= need, `${spin.length + pace.length} regular bowlers, ${need} needed`], [late.length >= 2, late.length ? `${f.names[2]}: ${N(late)}` : `Nobody proven in the ${f.names[2].toLowerCase()} overs`], [early.length >= 2, `${early.length} with ${f.names[0].toLowerCase()} experience`], [left >= 2 && left <= 6, `${left} left-handed batter${left === 1 ? "" : "s"}${left < 2 ? ", so one type of spin can settle in" : ""}`], [arm.length > 0, arm.length ? `Left-arm option: ${N(arm)}` : "No left-arm bowler"], [spin.length >= (f.key === "Test" ? 1 : 2), `${spin.length} regular spinner${spin.length === 1 ? "" : "s"}`]];
+  return <><p className="mono hint" style={{ marginBottom: 10 }}>{xi.length} of 11 picked.{xi.length > 0 && <> <button className="chip" onClick={() => set([])}>Clear</button></>}</p><div className="chip-row">{t.sq.map((c) => { const on = xi.includes(c.i); return <button key={c.i} className={`chip ${on ? "active" : ""}`} aria-pressed={on} disabled={!on && xi.length === 11} onClick={() => set(on ? xi.filter((x) => x !== c.i) : [...xi, c.i])}>{c.n}<small> {[c.h === "L" && "left", c.w && "keeper", c.b && c.bowl[1] >= min && (SPIN_TYPES.includes(c.b) ? "spin" : "pace")].filter(Boolean).join(", ")}</small></button>; })}</div>
+    {P.length > 0 && <ul className="checks">{checks.map(([ok, x]) => <li key={x} className={ok ? "ok" : ""}><b aria-hidden="true">{ok ? "✓" : "✕"}</b><span className="sr">{ok ? "Covered: " : "Gap: "}</span>{x}</li>)}</ul>}</>;
+}
+
+function fit(t: TeamRow, v: VenueRow, b: TeamBook, f: Fmt) {
+  let s = 5; const why: string[] = [], sum = (x: number[][]) => rate([x.reduce((a, q) => a + q[0], 0), x.reduce((a, q) => a + q[1], 0)]) ?? 0, fs = b.venues.filter((x) => x.f), mean = fs.reduce((a, x) => a + x.f!, 0) / Math.max(1, fs.length), rr = sum(t.bat), cr = sum(b.comp), de = rate(t.bowl[2]) ?? 99, dc = rate(b.comp[2]) ?? 0, sp = rate(v.s), pa = rate(v.p);
+  if (v.f && v.f > mean * 1.05) { if (rr > cr) { s += 1.5; why.push("a high-scoring ground suits how fast they bat"); } if (de < dc) { s += 1; why.push(`they stay tight in the ${f.names[2].toLowerCase()} overs`); } }
+  if (v.f && v.f < mean * .95 && sum(t.bowl) < cr) { s += 1.5; why.push("a low-scoring ground suits their bowling"); }
+  if (sp && pa) { const q = t.sq.filter((c) => c.b && SPIN_TYPES.includes(c.b)).reduce((a, c) => a + c.bowl[1], 0), z = t.sq.filter((c) => c.b && PACE_TYPES.includes(c.b)).reduce((a, c) => a + c.bowl[1], 0), share = q / (q + z || 1); if (sp < pa * .94 && share > .42) { s += 1.5; why.push("spin goes for less here and they bowl a lot of it"); } if (pa < sp * .94 && share < .38) { s += 1.5; why.push("pace goes for less here and their attack is built on it"); } }
+  return { s: Math.min(10, s), why: why.length ? why.join("; ") : "nothing here clearly helps or hurts them" };
+}
+
+export function TeamLab({ codes, bucket }: { codes: [string, string]; bucket: string }) {
+  const f = useFmt(), { data: b, error, retry } = useData<TeamBook>(`t/${bucket}.json`), ix = useData<Index>("index.json").data, { teamId, setTeam, compareTeamId, setCompareTeam } = useStore();
+  const t = b?.teams.find((x) => x.c === (teamId ?? codes[0])) ?? b?.teams[0], rc = compareTeamId ?? (t?.c === codes[0] ? codes[1] : codes[0]), rival = b?.teams.find((x) => x.c === rc && x !== t) ?? null, open = useMemo(() => new Map(ix?.matches.map((m) => [m.id, m.res])), [ix]);
+  if (error) return <p className="scout-note warn">{error === "404" ? "We hold no team records for this competition yet." : <>Team records didn't load. <button className="chip" onClick={retry}>Try again</button></>}</p>;
+  if (!b || !t) return <div className="panel" style={{ minHeight: 420 }}>Loading the teams</div>;
+  const H = rival ? t.m.filter((x) => x[2] === rival.c).reverse() : [], order = [...b.teams].sort((x, y) => +codes.includes(y.c) - +codes.includes(x.c));
+  return <section aria-label="Team Lab">
+    <div className="reel">{order.map((x) => <button key={x.c} className={`picker-card team ${x === t ? "selected" : ""}`} aria-pressed={x === t} onClick={() => { setTeam(x.c); if (rc === x.c) setCompareTeam(null); }}><Mini c={x.c} /><b>{x.c}</b><small>{x.n}</small></button>)}</div>
+    <div className="panel ident"><div><h2>{t.n}</h2><p className="mono hint">{b.n} matches in this competition since {dayYear(b.since)}</p></div><div className="tiles"><StatTile label="Played" value={t.m.length} /><StatTile label="Won" value={t.won} accent /><StatTile label="Won, %" value={Math.round((100 * t.won) / Math.max(1, t.m.length))} /><StatTile label="Players used" value={t.sq.length} /></div></div>
+    <div className="grid grid-2">
+      <Panel title="Team shape" tier="DERIVED" n={t.m.length} nUnit="matches" sub="Six strengths against the rest of the competition. Fielding counts catches and run-outs only, because drops aren't recorded."><Radar axes={teamRadar(t, b, f)} ghost={rival ? teamRadar(rival, b, f) : null} name={t.n} ghostName={rival?.n} /></Panel>
+      <Panel title="Phase by phase" tier="DERIVED" sub="Runs an over with the bat, and conceded with the ball."><PhaseBars t={t} b={b} f={f} /></Panel>
+      <Panel title="Pick an XI" tier="DERIVED" wide sub="Choose eleven and see what the side covers and what it lacks. These are simple rules on past records, not a prediction."><XIBuilder key={t.c} t={t} f={f} /></Panel>
+      <Panel title="Grounds that suit them" tier="DERIVED" sub="A rough score out of 10 from each ground's record. Five is neutral."><div className="stack">{b.venues.slice(0, 6).map((v) => { const x = fit(t, v, b, f); return <div key={v.n} className="ven"><div><b>{v.n}</b><p className="mono hint">{v.m} match{v.m > 1 ? "es" : ""}{v.m < 4 && ", a small sample"}. First innings {v.f ?? "–"}{v.ch[1] > 0 && `, chasers won ${v.ch[0]} of ${v.ch[1]}`}. Spin {rate(v.s) ?? "–"}, pace {rate(v.p) ?? "–"} an over.</p><p>{x.why}</p></div><b className="stat-big" style={{ color: x.s >= 7 ? "var(--accent)" : undefined }}>{x.s}</b></div>; })}</div></Panel>
+      <Panel title="Head to head" tier="RECORDED" sub="Also the purple shape on the radar."><select className="select" aria-label="Opponent" value={rival?.c ?? ""} onChange={(e) => setCompareTeam(e.target.value || null)} style={{ marginBottom: 14 }}>{b.teams.filter((x) => x !== t).map((x) => <option key={x.c} value={x.c}>{x.n}</option>)}</select>
+        {rival && <><div className="tiles" style={{ marginBottom: 12 }}><StatTile label={t.c} value={H.filter((x) => x[3] === 1).length} accent /><StatTile label={rival.c} value={H.filter((x) => x[3] === 0).length} /><StatTile label="No winner" value={H.filter((x) => x[3] === -1).length} /></div>{H.slice(0, 10).map(([id, d, , r]) => { const w = open.get(id) ?? (r === 1 ? `${t.n} won` : r === 0 ? `${rival.n} won` : "No winner"); return <p key={id} className="ln">{open.has(id) ? <A to={`/match/${id}`} style={{ textDecoration: "underline" }}>{w}</A> : w}<span>{dayYear(d)}</span></p>; })}{!H.length && <p className="hint">They haven't met in this competition since {dayYear(b.since)}.</p>}</>}</Panel>
     </div>
-  );
-}
-
-function XIBuilder({ team }: { team: TeamFull }) {
-  const [xi, setXi] = useState<string[]>([]);
-  useEffect(() => setXi([]), [team.id]);
-  const cards = team.squadCards;
-  const picked = cards.filter((c) => xi.includes(c.name));
-
-  const lefties = picked.filter((c) => c.bat === "L").length;
-  const spinners = picked.filter((c) => c.bowl && SPIN_TYPES.includes(c.bowl) && c.ballsBowled >= 24);
-  const pacers = picked.filter((c) => c.bowl && PACE_TYPES.includes(c.bowl) && c.ballsBowled >= 24);
-  const deathSpecs = picked.filter((c) => c.deathBalls >= 18 && (c.deathEcon ?? 99) <= 10.5);
-  const ppBowlers = picked.filter((c) => c.ppBalls >= 18);
-  const keepers = picked.filter((c) => c.wk);
-  const leftArm = picked.filter((c) => c.bowl && ["LF", "LM", "SLA", "LWS"].includes(c.bowl));
-
-  const flags: { ok: boolean; text: string }[] = [
-    { ok: keepers.length >= 1, text: keepers.length ? `keeper: ${keepers.map((k) => k.name).join(", ")}` : "no wicketkeeper picked" },
-    { ok: spinners.length + pacers.length >= 5, text: `${spinners.length + pacers.length} frontline bowling options (need ≥5 to cover 20 overs)` },
-    { ok: deathSpecs.length >= 2, text: deathSpecs.length ? `death overs: ${deathSpecs.map((d) => d.name).join(", ")}` : "nobody proven at the death (≥3 death overs, econ ≤10.5)" },
-    { ok: ppBowlers.length >= 2, text: `${ppBowlers.length} bowler(s) with powerplay experience` },
-    { ok: lefties >= 2 && lefties <= 6, text: `${lefties} left-hand batter(s) — ${lefties < 2 ? "matchup-vulnerable to a single spin type" : "healthy left-right mix"}` },
-    { ok: leftArm.length >= 1, text: leftArm.length ? `left-arm angle: ${leftArm.map((l) => l.name).join(", ")}` : "no left-arm bowling option" },
-    { ok: spinners.length >= 2, text: `${spinners.length} frontline spinner(s)` },
-  ];
-
-  return (
-    <div>
-      <div className="mono" style={{ fontSize: 11, color: "var(--ink-2)", marginBottom: 10 }}>
-        Tap players to build an XI ({xi.length}/11) — coverage recomputes live. Rule-based, from dataset aggregates.
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
-        {cards.sort((a, b) => (b.runs + b.wkts * 25) - (a.runs + a.wkts * 25)).map((c) => {
-          const sel = xi.includes(c.name);
-          return (
-            <button key={c.name} className={`chip ${sel ? "active" : ""}`}
-              style={{ textTransform: "none" }}
-              onClick={() => setXi((x) => sel ? x.filter((n) => n !== c.name) : x.length < 11 ? [...x, c.name] : x)}>
-              {c.name}
-              <span style={{ color: "var(--ink-3)", marginLeft: 5, fontSize: 9 }}>
-                {c.bat}HB{c.bowl ? `·${c.bowl}` : ""}{c.wk ? "·WK" : ""}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      {picked.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-          {flags.map((f, i) => (
-            <div key={i} style={{ display: "flex", gap: 10, alignItems: "baseline", fontSize: 13 }}>
-              <span style={{ color: f.ok ? "var(--accent)" : "var(--wicket)", fontFamily: "var(--font-mono)" }}>
-                {f.ok ? "✓" : "✕"}
-              </span>
-              <span style={{ color: f.ok ? "var(--ink-2)" : "var(--ink)" }}>{f.text}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function venueFit(team: TeamFull, venue: Meta["venues"][0]): { score: number; why: string } {
-  let score = 5;
-  const why: string[] = [];
-  const deathEcon = team.bowlPhase["3"]?.rr;
-  const batRR = (["1", "2", "3"] as const).reduce((s, p) => s + (team.batPhase[p]?.rr ?? 0), 0) / 3;
-  if (venue.avgFirstInnings != null) {
-    if (venue.avgFirstInnings >= 185 && batRR >= 9.2) { score += 1.5; why.push("high-scoring ground suits their batting tempo"); }
-    if (venue.avgFirstInnings >= 185 && (deathEcon ?? 99) <= 10) { score += 1; why.push("death bowling travels well to run-fests"); }
-    if (venue.avgFirstInnings < 170 && (deathEcon ?? 0) >= 11) { score += 1; why.push("low-scoring ground hides a leaky death attack"); }
-  }
-  if (venue.spinEcon != null && venue.paceEcon != null) {
-    const spinFriendly = venue.spinEcon < venue.paceEcon - 0.5;
-    const spinOvers = team.squadCards.filter((c) => c.bowl && SPIN_TYPES.includes(c.bowl)).reduce((s, c) => s + c.ballsBowled, 0) / 6;
-    if (spinFriendly && spinOvers >= 80) { score += 1.5; why.push("spin-friendly surface meets deep spin stocks"); }
-    if (!spinFriendly && spinOvers < 60) { score += 0.5; why.push("pace-led attack fits a pace-friendly deck"); }
-  }
-  return { score: Math.min(10, +score.toFixed(1)), why: why.join("; ") || "neutral fit on available evidence" };
-}
-
-export function TeamLab({ meta, index }: { meta: Meta; index: MatchIndexEntry[] }) {
-  const { teamId, setTeam, compareTeamId, setCompareTeam } = useStore();
-  const [team, setTeamData] = useState<TeamFull | null>(null);
-  const [rival, setRivalData] = useState<TeamFull | null>(null);
-
-  useEffect(() => {
-    if (teamId) loadTeam(teamId).then((t) => setTeamData(t as TeamFull));
-  }, [teamId]);
-  useEffect(() => {
-    if (compareTeamId) loadTeam(compareTeamId).then((t) => setRivalData(t as TeamFull));
-    else setRivalData(null);
-  }, [compareTeamId]);
-
-  const t = teamId ? team : null;
-  const h2h = useMemo(() => {
-    if (!t || !rival) return null;
-    const ms = index.filter((m) => m.teams.includes(t.name) && m.teams.includes(rival.name));
-    return {
-      matches: ms,
-      wins: ms.filter((m) => m.winner === t.name).length,
-      rivalWins: ms.filter((m) => m.winner === rival.name).length,
-    };
-  }, [t, rival, index]);
-
-  return (
-    <section id="team-lab" className="lab-section">
-      <div className="lab-header">
-        <div className="lab-kicker">Analysis universe 03</div>
-        <h2 className="lab-title">Team Lab</h2>
-        <p className="lab-blurb">
-          Squad DNA, phase dominance, a live combination builder, and venue-fit scoring — every number
-          traceable to the loaded matches.
-        </p>
-      </div>
-
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
-        {meta.teams.map((tm) => (
-          <button key={tm.id} className={`picker-card ${teamId === tm.id ? "selected" : ""}`}
-            style={{ width: "auto", minWidth: 130, flex: "0 1 auto" }} onClick={() => setTeam(tm.id)}>
-            <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20 }}>{tm.short}</div>
-            <div style={{ fontSize: 10.5, color: "var(--ink-3)" }}>{tm.name}</div>
-          </button>
-        ))}
-      </div>
-
-      {!t ? (
-        <div className="panel" style={{ textAlign: "center", padding: 60, color: "var(--ink-3)" }}>
-          ↑ Pick a team
-        </div>
-      ) : (
-        <div>
-          <div className="panel" style={{ marginBottom: 20, display: "flex", gap: 30, flexWrap: "wrap", alignItems: "center" }}>
-            <h3 style={{ fontSize: "clamp(24px,3vw,38px)" }}>{t.name}</h3>
-            <div style={{ display: "flex", gap: 28, marginLeft: "auto" }}>
-              <StatTile label="Matches" value={t.played} />
-              <StatTile label="Wins" value={t.wins} accent />
-              <StatTile label="Win %" value={t.played ? Math.round((100 * t.wins) / t.played) : null} />
-              <StatTile label="Squad" value={t.squad.length} />
-            </div>
-          </div>
-
-          <div className="grid grid-2">
-            <Panel title="Squad DNA" tier="DERIVED" n={t.played} nUnit="matches"
-              sub="Six squad dimensions normalized against the competition. Fielding is a soft proxy (catches + run-outs) — no chances data in open ball-by-ball.">
-              <Radar axes={teamRadar(t, meta)} ghost={rival ? teamRadar(rival, meta) : null} name={t.name} ghostName={rival?.name} />
-            </Panel>
-
-            <Panel title="Phase Dominance" tier="DERIVED" sub="Run rate with bat and economy with ball, by phase, vs the competition average.">
-              <PhaseDominance team={t} meta={meta} />
-            </Panel>
-
-            <Panel title="Best XI Combination Builder" tier="DERIVED" wide
-              sub="The analyst toy — build an XI and watch coverage flags recompute. All rule-based from dataset aggregates; no projections invented.">
-              <XIBuilder team={t} />
-            </Panel>
-
-            <Panel title="Conditions Fit" tier="DERIVED"
-              sub="Venue profiles from the loaded matches, scored against this squad. Small samples — some venues have 2–3 games; read as leans, not verdicts.">
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {meta.venues.slice(0, 6).map((v) => {
-                  const fit = venueFit(t, v);
-                  return (
-                    <div key={v.name} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "10px 14px" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-                        <div>
-                          <div style={{ fontWeight: 600, fontSize: 13.5 }}>{v.name}</div>
-                          <div className="mono" style={{ fontSize: 10, color: "var(--ink-3)" }}>
-                            {v.matches} match{v.matches > 1 ? "es" : ""}{v.matches < 4 ? " ⚠ small sample" : ""} · 1st inn avg {v.avgFirstInnings ?? "–"} · chase wins {v.chaseWinPct ?? "–"}% · spin {v.spinEcon ?? "–"} / pace {v.paceEcon ?? "–"}
-                          </div>
-                        </div>
-                        <div className="stat-big" style={{ fontSize: 22, color: fit.score >= 7 ? "var(--accent)" : fit.score < 5.5 ? "var(--ink-2)" : "var(--ink)" }}>
-                          {fit.score}<span style={{ fontSize: 12, color: "var(--ink-3)" }}>/10</span>
-                        </div>
-                      </div>
-                      <div style={{ fontSize: 11.5, color: "var(--ink-2)", marginTop: 4 }}>{fit.why}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Panel>
-
-            <Panel title="Head to Head" tier="RECORDED" sub="Pick a rival — also drawn as the purple ghost on the DNA radar.">
-              <select className="select" value={compareTeamId ?? ""} onChange={(e) => setCompareTeam(e.target.value || null)} style={{ marginBottom: 14 }}>
-                <option value="">— pick opponent —</option>
-                {meta.teams.filter((x) => x.id !== teamId).map((x) => (
-                  <option key={x.id} value={x.id}>{x.name}</option>
-                ))}
-              </select>
-              {h2h && rival && (
-                <div>
-                  <div style={{ display: "flex", gap: 30, alignItems: "baseline", marginBottom: 12 }}>
-                    <StatTile label={t.name.split(" ").map((w) => w[0]).join("")} value={h2h.wins} accent />
-                    <span style={{ color: "var(--ink-3)" }}>vs</span>
-                    <StatTile label={rival.name.split(" ").map((w) => w[0]).join("")} value={h2h.rivalWins} />
-                  </div>
-                  {h2h.matches.map((m) => (
-                    <div key={m.id} style={{ fontSize: 12, color: "var(--ink-2)", padding: "5px 0", borderBottom: "1px solid var(--line)" }}>
-                      <span className="mono" style={{ color: "var(--ink-3)" }}>{m.date}</span> · {m.result} <span style={{ color: "var(--ink-3)" }}>({m.venue})</span>
-                    </div>
-                  ))}
-                  {!h2h.matches.length && <div style={{ color: "var(--ink-3)", fontSize: 12.5 }}>No meetings in the loaded {index.length} matches.</div>}
-                </div>
-              )}
-            </Panel>
-          </div>
-        </div>
-      )}
-    </section>
-  );
+  </section>;
 }
