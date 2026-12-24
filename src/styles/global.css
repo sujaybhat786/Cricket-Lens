@@ -271,7 +271,7 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 }
 
 /* ---------- axis / chart text ---------- */
-.axis text { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; fill: var(--ink-3); }
+.axis text { font-family: var(--font-mono); font-size: 11.5px; fill: var(--ink-3); }
 .axis line, .axis path { stroke: var(--line); }
 .grid-line { stroke: var(--line); stroke-dasharray: 2 4; }
 
@@ -315,13 +315,13 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 
 svg text { font: 500 12px var(--font-mono); fill: var(--ink-3); }
 .panel { background: var(--panel); transition: border-color .2s, box-shadow .2s; }
-.panel-title h3 { letter-spacing: .02em; font-size: 19px; font-weight: 800; text-transform: none; font-stretch: 112%; }
+.panel-title h3 { letter-spacing: .02em; font-size: 19px; font-weight: 800; text-transform: none; }
 .panel-sub { font-size: 14px; max-width: 78ch; }
 .badge, .stat-label, .chip, .filter-group .fg-label, .data-table th, .viz-tooltip .tt-head, .scout-note .sn-kicker { text-transform: none; letter-spacing: 0; }
 .badge { font-size: 12px; } .stat-label, .chip, .viz-tooltip .tt-head { font-size: 12.5px; } .viz-tooltip { font-size: 13px; }
 .chip { min-height: 32px; } .chip.active { background: var(--accent); color: var(--act-ink); font-weight: 500; } .chip.danger.active { background: none; }
 .data-table { font-size: 14px !important; } .data-table caption { text-align: left; font: 700 16px var(--font-display); padding-bottom: 6px; } .data-table small { display: block; color: var(--ink-3); }
-h3.mini, h4.mini { font-size: 15px; margin-bottom: 10px !important; font-stretch: 108%; } .hint, .filtered { font-size: 12.5px; color: var(--ink-3); } .filtered { color: var(--gold); margin-bottom: 14px !important; }
+h3.mini, h4.mini { font-size: 15px; margin-bottom: 10px !important; } .hint, .filtered { font-size: 12.5px; color: var(--ink-3); } .filtered { color: var(--gold); margin-bottom: 14px !important; }
 .tiles { display: flex; flex-wrap: wrap; gap: 20px 30px; } .stack { display: grid; gap: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; font-size: 13px; color: var(--ink-2); margin-top: 8px; } .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 @media (max-width: 1100px) { .filter-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .filter-bar > *, .filter-bar .filter-group { flex: none; flex-wrap: nowrap; } .filter-bar select.select { flex: none; } }
@@ -333,11 +333,11 @@ h3.mini, h4.mini { font-size: 15px; margin-bottom: 10px !important; font-stretch
 
 /* the draggable report */
 .stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 20px; outline: none; }
-.stage header { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; padding: 16px 22px 12px; } .stage header h2 { font-size: clamp(20px, 2.4vw, 30px); font-stretch: 116%; font-weight: 800; margin-right: auto; }
+.stage header { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; padding: 16px 22px 12px; } .stage header h2 { font-size: clamp(20px, 2.4vw, 30px); font-weight: 800; margin-right: auto; }
 .stage-body { overflow: hidden; padding: 4px 22px 14px; transition: max-height .35s cubic-bezier(.2, .8, .2, 1); } .stage.drag .stage-body { transition: none; } .stage-body.cut { mask: linear-gradient(#000 calc(100% - 70px), transparent); }
 .stage.full { position: fixed; inset: 0; z-index: 95; border-radius: 0; margin: 0; display: flex; flex-direction: column; border: 0; } .stage.full .stage-body { overflow-y: auto; flex: 1; padding-bottom: 40px; } .stage.full .stage-body > div { max-width: 1400px; margin: auto; }
 .grip { width: 100%; padding: 8px 0 12px; display: grid; justify-items: center; gap: 6px; cursor: ns-resize; touch-action: none; color: var(--ink-3); font-size: 13px; user-select: none; } .grip i { width: 64px; height: 5px; border-radius: 9px; background: var(--line-strong); transition: width .2s; } .grip:hover i { width: 110px; }
-.verdict { font: 800 clamp(20px, 2vw, 26px)/1.1 var(--font-display); font-stretch: 108%; margin-bottom: 10px !important; } .ln { display: flex !important; justify-content: space-between; gap: 12px; width: 100%; text-align: left; border-top: 1px solid var(--line) !important; padding: 9px 0 !important; font-size: 14.5px; } .ln span { color: var(--ink-3); white-space: nowrap; font-size: 13px; } .link { cursor: pointer; width: 100%; text-align: left; } .link:hover { color: var(--accent) !important; } button.scout-note { padding: 12px 16px !important; margin: 10px 0; display: block; background: var(--accent-soft) !important; border-left: 3px solid var(--accent) !important; }
+.verdict { font: 800 clamp(20px, 2vw, 26px)/1.1 var(--font-display); margin-bottom: 10px !important; } .ln { display: flex !important; justify-content: space-between; gap: 12px; width: 100%; text-align: left; border-top: 1px solid var(--line) !important; padding: 9px 0 !important; font-size: 14.5px; } .ln span { color: var(--ink-3); white-space: nowrap; font-size: 13px; } .link { cursor: pointer; width: 100%; text-align: left; } .link:hover { color: var(--accent) !important; } button.scout-note { padding: 12px 16px !important; margin: 10px 0; display: block; background: var(--accent-soft) !important; border-left: 3px solid var(--accent) !important; }
 .perf { display: grid !important; grid-template-columns: 1fr auto 42px; gap: 10px; align-items: baseline; position: relative; padding: 7px 0 10px !important; font-size: 14.5px; } .perf i { position: absolute; left: 0; bottom: 3px; height: 3px; border-radius: 3px; } .perf small { color: var(--ink-3); } .perf b { font-family: var(--font-display); }
 .cmp { display: grid; grid-template-columns: 62px 1fr 62px; gap: 12px; align-items: center; padding: 6px 0; text-align: center; font-size: 13.5px; } .cmp b { font: 800 18px var(--font-display); } .cmp span { color: var(--ink-2); } .cmp i { display: block; height: 4px; border-radius: 4px; background: var(--blue); margin-top: 5px; overflow: hidden; } .cmp u { display: block; height: 100%; background: var(--accent); } .cmp.hd b { font-size: 15px; }
 .live-top { display: flex; flex-wrap: wrap; gap: 14px 44px; margin-bottom: 10px; } .live-top b { display: block; font-size: clamp(38px, 6vw, 74px); color: var(--accent); } .live-top span { font-size: 13px; }

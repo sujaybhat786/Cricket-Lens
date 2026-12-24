@@ -58,7 +58,7 @@ export const BatGraph = memo(function BatGraph({ L, faced, top, n, from, to, col
     for (let k = 0; k < full; k++) { const d = B[k].d; if (!d.bd) continue; const c = d.bd === 6 ? C.six : C.four, x = X(k + 1), y = Y(cum[k]), z = g.createLinearGradient(0, y, 0, base); z.addColorStop(0, c); z.addColorStop(1, c + "10"); g.fillStyle = z; g.fillRect(x - 1, y, 2, base - y); }
     g.beginPath(); P.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.strokeStyle = color; g.lineWidth = 2.2; g.lineJoin = "round"; g.shadowColor = color; g.shadowBlur = 9; g.stroke(); g.shadowBlur = 0;
     for (let k = 0; k < full; k++) { const d = B[k].d; if (d.bd) ring(g, X(k + 1), Y(cum[k]), d.bd === 6 ? 4.2 : 3, d.bd === 6 ? C.six : C.four, clamp((q * B.length - k - 1) / life)); }
-    g.font = "700 12px 'IBM Plex Mono', monospace"; g.textAlign = "center";
+    g.font = "700 12px 'Archivo Variable', sans-serif"; g.textAlign = "center";
     for (let M = 50; M <= (cum[full - 1] ?? 0); M += 50) { const k = cum.findIndex((v) => v >= M), x = Math.max(14, Math.min(w - 28, X(k + 1) - 13)), a = clamp((q * B.length - k - 1) / life); g.globalAlpha = a; g.fillStyle = C.gold; g.fillText(String(M), x, Math.max(11, Y(cum[k]) - 6)); g.globalAlpha = 1; }
     if (m < B.length) { g.fillStyle = "#fff"; g.shadowColor = color; g.shadowBlur = 18; g.beginPath(); g.arc(hx, hy, 4, 0, 7); g.fill(); g.shadowBlur = 0; }
     else if (out) { const a = clamp((q - 1) / .28); g.fillStyle = C.wkt; g.globalAlpha = .55; g.fillRect(hx - 1, base - (base - 4) * back(clamp(a * 1.8)), 2, (base - 4) * back(clamp(a * 1.8))); g.globalAlpha = 1; ring(g, hx, hy, 4.6, C.wkt, a); }
@@ -78,7 +78,7 @@ export const BowlGraph = memo(function BowlGraph({ L, sent, n, color, wk, intro,
   const [ref, paint] = usePlay((g, w, h, q) => {
     const base = h - 10, X = (k: number) => 4 + (k / N) * (w - 16), slot = (w - 16) / N, bar = Math.max(1, Math.min(16, slot * .66)), life = Math.max(2, L.length * .16), m = q * L.length;
     track(g, w, h, n, seg, color, q);
-    g.font = "500 11px 'IBM Plex Mono', monospace"; g.textAlign = "center";
+    g.font = "500 11px 'Archivo Variable', sans-serif"; g.textAlign = "center";
     ov.forEach((o, k) => { const x = X(o.a), W = X(o.b) - x, a = clamp((m - o.b) / life + .4); if (m < o.a) return; g.globalAlpha = a; g.fillStyle = k % 2 ? "rgba(77,163,255,.035)" : "rgba(77,163,255,.09)"; g.beginPath(); g.roundRect(x + .5, 2, Math.max(1, W - 1), base - 2, 4); g.fill(); if (W > 21) { g.fillStyle = "#9fb5aa"; g.fillText(String(o.r), x + W / 2, 13); } g.globalAlpha = 1; });
     L.forEach(({ d, j }, k) => { if (m < k) return; const a = clamp((m - k) / life), c = X(k + .5), out = wk.has(j), H = out ? base - 24 : d.conc ? 6 + Math.min(6, d.conc) * ((base - 26) / 6) : 3, s = Math.max(.5, H * back(a)); g.fillStyle = out ? C.wkt : d.bd === 6 ? C.six : d.bd === 4 ? C.four : d.conc ? C.run : "#3f5047"; g.beginPath(); g.roundRect(c - bar / 2, base - s, bar, s, Math.min(3, bar / 2)); g.fill(); if (out) ring(g, c, base - s, Math.min(5, Math.max(3.4, bar / 2)), C.wkt, a); });
     if (hot.current >= 0) { const x = X(hot.current + .5); g.fillStyle = "rgba(242,255,248,.16)"; g.fillRect(x - Math.max(2, slot / 2), 2, Math.max(4, slot), base - 2); }

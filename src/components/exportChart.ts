@@ -92,7 +92,7 @@ export async function exportPanelPng(panel: HTMLElement, title: string) {
   ctx.textBaseline = "alphabetic";
   ctx.fillText(title, padX, headerH - 22);
   ctx.fillStyle = "#93a69c";
-  ctx.font = "500 11px 'IBM Plex Mono', monospace";
+  ctx.font = "500 11px 'Archivo Variable', sans-serif";
   ctx.fillText(BRAND, W - padX - ctx.measureText(BRAND).width, headerH - 24);
 
   // charts
@@ -104,7 +104,7 @@ export async function exportPanelPng(panel: HTMLElement, title: string) {
 
   // footer
   ctx.fillStyle = "#93a69c";
-  ctx.font = "400 10px 'IBM Plex Mono', monospace";
+  ctx.font = "400 10px 'Archivo Variable', sans-serif";
   ctx.fillText("Data: Cricsheet (ODC-By). Wagon wheel and pitch map positions are modelled.", padX, headerH + bodyH + 20);
 
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));

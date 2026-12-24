@@ -10,7 +10,7 @@ function cloth(code: string, wide: boolean) {
     const real = wide && RATIO[code], r = real || (wide && !FLAGS.has(code) ? 1.8 : 4 / 3), c = document.createElement("canvas"), W = (c.width = 960), H = (c.height = Math.round(960 / r)), g = c.getContext("2d")!, done = () => ok({ c, r });
     if (FLAGS.has(code)) { const i = new Image(); i.onload = () => { g.drawImage(i, 0, 0, W, H); done(); }; i.onerror = done; i.src = `/flags/${real ? "wide/" : ""}${code}.svg`; return; }
     const k = kit(code); g.fillStyle = k.fill; g.fillRect(0, 0, W, H); g.fillStyle = k.ink; g.globalAlpha = .16; for (let x = -H; x < W; x += 210) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.lineTo(x + H + 90, 0); g.lineTo(x + 90, H); g.fill(); }
-    g.globalAlpha = 1; g.font = '900 250px "Anybody Variable", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(code, W / 2, H * .52, W * .86); done();
+    g.globalAlpha = 1; g.font = '900 250px "Red Hat Display Variable", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(code, W / 2, H * .52, W * .86); done();
   })));
   return p;
 }

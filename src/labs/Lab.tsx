@@ -1,6 +1,4 @@
 import { useEffect, type ReactNode } from "react";
-import "@fontsource/ibm-plex-mono/latin-400.css";
-import "@fontsource/ibm-plex-mono/latin-500.css";
 import "../styles/global.css";
 import "../site/lab-pages.css";
 import { FmtCtx, type Fmt } from "../data/format";

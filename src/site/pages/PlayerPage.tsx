@@ -14,7 +14,7 @@ export default function PlayerPage({ id }: { id: string }) {
   const F = ["Test", "ODI", "T20I", "IPL"].filter((f) => p.rec[f]), balls = F.reduce((s, f) => s + p.rec[f].bb, 0), runs = F.reduce((s, f) => s + p.rec[f].b, 0), mode = k ?? (balls > runs * 1.2 ? "bowl" : "bat"), form = p.form[mode], M = Math.max(...form.map((x) => +x[2]), mode === "bat" ? 50 : 3), W = p.n.split(" ");
   const d2 = (n: number, d: number, x = 1) => (d ? (n / d).toFixed(x) : "–");
   return <>
-    <header className="phead"><Flag code={codeOf(p.team)} flip /><div className="wrap"><p className="mute">{p.team}</p><h1 className="d" style={{ fontSize: "clamp(32px, 8.4vw, 124px)", fontWeight: 900, fontStretch: W.at(-1)!.length > 9 ? "72%" : "92%", overflowWrap: "anywhere" }}><span style={{ display: "block", fontSize: ".42em", fontWeight: 700, fontStretch: "110%", marginBottom: 6 }}>{W.slice(0, -1).join(" ")}</span>{W.at(-1)}</h1></div></header>
+    <header className="phead"><Flag code={codeOf(p.team)} flip /><div className="wrap"><p className="mute">{p.team}</p><h1 className="d" style={{ fontSize: W.at(-1)!.length > 9 ? "clamp(32px, 6.4vw, 92px)" : "clamp(32px, 8vw, 116px)", fontWeight: 900, overflowWrap: "anywhere" }}><span style={{ display: "block", fontSize: ".42em", fontWeight: 700, marginBottom: 6 }}>{W.slice(0, -1).join(" ")}</span>{W.at(-1)}</h1></div></header>
     <div className="wrap sec">
       <p className="lede" style={{ marginBottom: 26 }}>Counted ball by ball from matches between full members, plus the IPL. Career totals elsewhere can be higher, because they include matches our records don't cover.</p>
       <div className="two">
