@@ -4,13 +4,13 @@ import { readFileSync } from "node:fs";
 const S = (process.argv[2] ?? JSON.parse(readFileSync("package.json", "utf8")).homepage).replace(/\/$/, ""), ix = JSON.parse(readFileSync("public/d/index.json", "utf8")), bad = [];
 let n = 0; const ok = (t, name) => { n++; if (!t) bad.push(name); };
 const get = async (p, o) => { const r = await fetch(S + p, { signal: AbortSignal.timeout(20000), ...o }); return { r, t: await r.text() }; }, tag = (t, p) => t.match(new RegExp(`property="${p}" content="([^"]*)"`))?.[1];
-const m = ix.matches[0], f = ix.fixtures.find((x) => !x.result) ?? ix.fixtures[0], P = ["/", "/labs", "/matches", "/about", `/series/${m.sid}`, `/match/${m.id}`, `/match/${m.id}/scorecard`, `/match/${m.id}/players`, `/match/${m.id}/teams`, `/preview/${f.id}`, "/player/ba607b88"];
+const m = ix.matches[0], f = ix.fixtures.find((x) => !x.result) ?? ix.fixtures[0], P = ["/", "/labs", "/matches", "/about", "/schedule", "/series", "/players", "/teams", "/stats", `/series/${m.sid}`, `/match/${m.id}`, `/match/${m.id}/scorecard`, `/match/${m.id}/players`, `/match/${m.id}/teams`, `/preview/${f.id}`, "/player/ba607b88"];
 const heads = await Promise.all(P.map(async (p) => {
   const { r, t } = await get(p); ok(r.status === 200, `${p} answers ${r.status}`); ok(new URL(r.url).pathname === p, `${p} redirects to ${r.url}`);
   ok(/og:title/.test(t) && /name="description"/.test(t), `${p} has no share title`); ok(t.includes(`<link rel="canonical" href="${S}/`), `${p} names another address: ${t.match(/canonical" href="([^"]*)/)?.[1]}`);
   const img = tag(t, "og:image"); if (img) { const i = await fetch(img); await i.arrayBuffer(); ok(i.ok && i.headers.get("content-type") === "image/png", `${p} share image: ${i.status}`); } return tag(t, "og:title");
 }));
-ok(heads[5]?.includes(m.teams[0].n), "the match page has the wrong title for shared links");
+ok(heads[P.indexOf(`/match/${m.id}`)]?.includes(m.teams[0].n), "the match page has the wrong title for shared links");
 const h = await get("/"), js = h.t.match(/\/assets\/[^"]+\.js/)?.[0], a = await get(js), d = await get("/d/index.json"), live = JSON.parse(d.t);
 ok(/default-src 'self'/.test(h.r.headers.get("content-security-policy") ?? ""), "security headers are missing"); ok(/immutable/.test(a.r.headers.get("cache-control") ?? ""), "scripts are not cached"); ok(/max-age=300/.test(d.r.headers.get("cache-control") ?? ""), "data cache rule is missing");
 ok(live.built === ix.built, `data on the site is from ${live.built}, here it is ${ix.built}`);
