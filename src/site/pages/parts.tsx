@@ -1,25 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { A } from "../router";
-import { TEAM } from "../../viz/common";
 import { Mini } from "../match/Flag";
 import { Face } from "../ui";
 import { isFixture, type LiveMatch } from "../live";
-import { day, gender, overs, score, span, type Card, type Fixture, type Leader } from "../data";
+import { day, gender, overs, score, span, type Card, type Fixture, type Leader, type TeamRef } from "../data";
 
-export function MatchCard({ c }: { c: Card }) {
-  const N = c.sc.reduce((s, x) => s + x[3], 0) || 1;
-  return (
-    <A className="card" to={`/match/${c.id}`}>
-      <div className="top"><span>{c.type === "Test" ? c.no : `${c.no}`}{gender(c) && `, ${gender(c)}`}</span><span className="nw">{span(c.date, c.end)}</span></div>
-      <div className="rows">{[0, 1].map((t) => <div key={t} className={`row ${c.win === 1 - t ? "lost" : ""}`}><Mini c={c.teams[t].c} /><span className="d">{c.teams[t].c}</span><span className="sc d">{c.sc.filter((x) => x[0] === t).map((x) => score(x[1], x[2], x[4])).join(" & ") || "–"}</span></div>)}</div>
-      <p className="fin">{c.res}</p>
-      <svg className="tug" viewBox="0 0 240 34" preserveAspectRatio="none" aria-hidden="true">
-        {c.sp ? (() => { const L = c.sp.map((p, i) => `${((i / (c.sp!.length - 1)) * 240).toFixed(1)} ${(33 - p * .32).toFixed(1)}`).join("L"); return <><path d={`M0 17L${L}L240 17Z`} fill={TEAM[0]} opacity=".14" /><path d="M0 17H240" stroke="#2a3a32" strokeDasharray="3 4" /><path d={`M${L}`} fill="none" stroke={TEAM[0]} strokeWidth="2" vectorEffect="non-scaling-stroke" /></>; })()
-          : c.sc.reduce<{ x: number; e: React.ReactNode[] }>((a, x, i) => { const w = (x[3] / N) * 240; a.e.push(<rect key={i} x={a.x} y="26" width={Math.max(.5, w - 1.5)} height="8" fill={TEAM[x[0]]} />); return { x: a.x + w, e: a.e }; }, { x: 0, e: [] }).e}
-      </svg>
-    </A>
-  );
+const Row = ({ t, sc, sub, lost }: { t: TeamRef; sc?: string; sub?: string; lost?: boolean }) => <div className={`row ${lost ? "lost" : ""}`}><Mini c={t.c} /><b className="nm">{t.n}</b>{sc && <span className="pts"><b className="d">{sc}</b>{sub && <small>{sub}</small>}</span>}</div>;
+/** Every match on the site is this card: series on top, which match and where, the two sides, then what happened or when it starts. */
+function Tile({ to, series, tag, live, meta, rows, foot, tone }: { to: string; series: string; tag: string; live?: boolean; meta: string; rows: ReactNode; foot: ReactNode; tone?: "win" | "playing" | "soon" }) {
+  return <A className={`card ${tone ?? ""}`} to={to}><div className="top"><b>{series}</b>{live ? <em className="tag on"><i>Live</i></em> : <em className="tag"><i>{tag}</i></em>}</div><p className="meta">{meta}</p><div className="rows">{rows}</div><div className="fin">{foot}</div></A>;
 }
+const join = (...x: (string | false | undefined)[]) => x.filter(Boolean).join(", ");
+export function MatchCard({ c }: { c: Card }) {
+  return <Tile to={`/match/${c.id}`} series={c.event} tag={c.type} tone={c.win == null ? undefined : "win"} meta={join(c.no === c.type ? gender(c) : join(c.no, gender(c)), c.city || c.venue, span(c.date, c.end))} foot={c.res}
+    rows={([0, 1] as const).map((t) => { const S = c.sc.filter((x) => x[0] === t); return <Row key={t} t={c.teams[t]} lost={c.win === 1 - t} sc={S.map((x) => score(x[1], x[2], x[4])).join(" & ") || "–"} sub={S.length === 1 && c.type !== "Test" ? overs(S[0][3]) : undefined} />; })} />;
+}
+export function FixtureCard({ f, now }: { f: Fixture; now: number }) {
+  const p = phase(f, now), t = f.start ? Date.parse(f.start) : 0, near = t && t - now < 2 * 864e5;
+  return <Tile to={`/preview/${f.id}`} series={f.event} tag={f.type} tone={p === "result" ? "win" : "soon"} meta={join(f.no, f.city, day(f.start ?? f.date))} rows={([0, 1] as const).map((i) => { const [sc, ov] = (f.scores?.[i] ?? "").split(" "); return <Row key={i} t={f.teams[i]} lost={!!f.winner && f.winner !== f.teams[i].n} sc={sc || undefined} sub={ov?.replace(/[()]/g, "")} />; })}
+    foot={p === "result" ? f.result : p === "on" ? "Being played now" : p === "over" ? "Awaiting records" : near ? <>Starts in <b className="d">{countdown(t - now)}</b></> : join(day(f.start ?? f.date), local(f))} />;
+}
+/** Goes to the preview when there is one: it shows the live score with all the matchups under it. */
+export function LiveCard({ m, fx }: { m: LiveMatch; fx?: Fixture[] }) {
+  const f = fx?.find((x) => isFixture(m, x));
+  return <Tile live tone="playing" to={f ? `/preview/${f.id}` : `/live/${m.id}`} series={f?.event || m.ev || "International"} tag={m.type} meta={join(f?.no ?? (m.no || m.type), m.g === "f" && "Women", f?.city ?? m.venue.split(", ").at(-1))} foot={m.status}
+    rows={([0, 1] as const).map((t) => { const S = m.sc.filter((x) => x.t === t); return <Row key={t} t={m.teams[t]} sc={S.map((x) => score(x.r, x.w)).join(" & ") || undefined} sub={S.length ? overs(S.at(-1)!.n) : undefined} />; })} />;
+}
+/** Live, coming up and finished are three views of one thing. */
+export const Views = ({ at }: { at: string }) => <nav className="seg views" aria-label="Matches">{[["/live", "Live"], ["/schedule", "Coming up"], ["/matches", "Results"], ["/series", "Series"]].map(([to, l]) => <A key={to} to={to} aria-current={at === to ? "page" : undefined}>{l}</A>)}</nav>;
+export const Head = ({ t, to, more, children }: { t: string; to?: string; more?: string; children?: ReactNode }) => <div className="head"><h2 className="d h2">{t}</h2>{children}{to && <A to={to}>{more}</A>}</div>;
 
 const LEN: Record<string, number> = { T20: 4, T20I: 4, IPL: 4, ODI: 9, Test: 24 * 4 + 9 };
 export function useNow(ms = 1000) { const [n, set] = useState(Date.now); useEffect(() => { const i = setInterval(() => set(Date.now()), ms); return () => clearInterval(i); }, [ms]); return n; }
@@ -27,22 +36,7 @@ export function phase(f: Fixture, now: number): "result" | "soon" | "on" | "over
 export function countdown(ms: number) { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, p = (x: number) => String(x).padStart(2, "0"); return d ? `${d}d ${p(h)}h ${p(m)}m` : `${p(h)}:${p(m)}:${p(s % 60)}`; }
 export const local = (f: Fixture) => (f.start ? new Date(f.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Time to be confirmed");
 
-export function FixtureRow({ f, now }: { f: Fixture; now: number }) {
-  const p = phase(f, now);
-  return (
-    <li><A className="fx" to={`/preview/${f.id}`}>
-      <span><b style={{ display: "block" }}>{day(f.start ?? f.date)}</b><span className="mute" style={{ fontSize: 14.5 }}>{p === "result" ? "Result" : local(f)}</span></span>
-      <span className="vs d"><Mini c={f.teams[0].c} />{f.teams[0].n} v <Mini c={f.teams[1].c} />{f.teams[1].n}</span>
-      <span className="mute">{f.no}, {f.city}</span>
-      <span className="r"><b>{p === "result" ? f.result : p === "soon" ? (f.start && Date.parse(f.start) - now < 2 * 864e5 ? countdown(Date.parse(f.start) - now) : "Preview") : p === "on" ? "Being played now" : "Awaiting records"}</b></span>
-    </A></li>
-  );
+export function Leaders({ t, L, n = 9 }: { t: string; L: Leader[]; n?: number }) {
+  if (!L.length) return null; const r = L.slice(0, n);
+  return <div className="panelet"><h3>{t}</h3>{r.map((x, i) => <A key={x.i} to={`/player/${x.i}`} className="ld"><small>{i + 1}</small><Face p={x} /><div><b>{x.n}</b><span>{x.team}, {x.sub}</span></div><b className="d">{x.v}</b></A>)}</div>;
 }
-export function Leaders({ t, L }: { t: string; L: Leader[] }) {
-  if (!L.length) return null; const [a, ...r] = L;
-  return <div><h3 className="d h3">{t}</h3>
-    <A to={`/player/${a.i}`} className="ld one"><Face p={a} big /><div><div className="d">{a.v}</div><b>{a.n}</b><br /><span className="mute">{a.team}, {a.sub}</span></div></A>
-    {r.map((x) => <A key={x.i} to={`/player/${x.i}`} className="ld"><Face p={x} /><div><b>{x.n}</b><br /><span className="mute">{x.team}, {x.sub}</span></div><div className="d">{x.v}</div></A>)}</div>;
-}
-/** Goes to the preview when there is one: it shows the live score with all the matchups under it. */
-export const LiveRow = ({ m, fx }: { m: LiveMatch; fx?: Fixture[] }) => <li><A className="fx" to={fx?.some((f) => isFixture(m, f)) ? `/preview/${fx.find((f) => isFixture(m, f))!.id}` : `/live/${m.id}`}><span><b style={{ color: "var(--wkt)" }}>Live</b><br /><span className="mute" style={{ fontSize: 14.5 }}>{[m.type, m.g === "f" && "Women"].filter(Boolean).join(", ")}</span></span><span className="vs d"><Mini c={m.teams[0].c} />{m.teams[0].n} v <Mini c={m.teams[1].c} />{m.teams[1].n}</span><span className="mute">{m.status}</span><span className="r">{m.sc.map((s, i) => <b key={i} style={{ display: "block" }}>{m.teams[s.t].c} {score(s.r, s.w)} <span className="mute">({overs(s.n)})</span></b>)}</span></A></li>;

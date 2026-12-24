@@ -1,64 +1,46 @@
-import { useMemo, useState } from "react";
-import { decode, useData, type Index, type MatchDoc } from "../data";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { decode, useData, type Index, type Match, type MatchDoc } from "../data";
 import { Failed, Loading } from "../ui";
 import { A } from "../router";
 import { stateAt, useReplay } from "../match/replay";
 import { MatchHero } from "../match/Hero";
 import { Strip } from "../match/Strip";
 import { BRAND } from "../brand";
-import { useLive } from "../live";
-import { countdown, FixtureRow, Leaders, LiveRow, local, MatchCard, phase, useNow } from "./parts";
-import { day, type Fixture, type Match } from "../data";
+import { isFixture, useLive } from "../live";
+import { FixtureCard, Head, Leaders, LiveCard, MatchCard, useNow } from "./parts";
+import { Sex, soonest } from "./Browse";
 
-function Hero({ m, next, now}: { m: Match; next?: Fixture; now: number }) {
-  const r = useReplay(m), s = useMemo(() => stateAt(m, r.pos), [m, r.pos]), p = next && phase(next, now);
-  return <>
+/** The latest match on the big board, ready to play back. */
+function Feature({ m }: { m: Match }) {
+  const r = useReplay(m), s = useMemo(() => stateAt(m, r.pos), [m, r.pos]);
+  return <div className="feature">
     <A to={`/match/${m.id}`} aria-label={`${m.teams[0].n} v ${m.teams[1].n}, ${m.res}. Open the match`}><MatchHero m={m} s={s} r={r} /></A>
-    <div className="deck"><div className="wrap" style={{ paddingBlock: "14px 18px" }}>
-      <Strip m={m} r={r} />
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
-        <button className="btn" onClick={r.toggle}>{r.playing ? "Pause" : r.pos >= r.N || r.intro ? "Watch it back in a minute" : "Play on"}</button>
-        <A className="btn q" to={`/match/${m.id}`}>Open the Match Lab</A>
-        {next && <A to={`/preview/${next.id}`} style={{ marginLeft: "auto" }} className="r"><span className="mute">Next: {next.no}, {next.city}, {day(next.start ?? next.date)}{next.start ? `, ${local(next)}` : ""}</span><br /><b className="d" style={{ fontSize: 24 }}>{p === "soon" ? (next.start ? `Starts in ${countdown(Date.parse(next.start) - now)}` : "See the preview") : "Being played now"}</b></A>}
-      </div>
-    </div></div>
-  </>;
+    <div className="deck"><Strip m={m} r={r} /><div className="acts"><button className="btn" onClick={r.toggle}>{r.playing ? "Pause" : r.pos >= r.N || r.intro ? "Watch it back in a minute" : "Play on"}</button><A className="btn q" to={`/match/${m.id}`}>Open the Match Lab</A></div></div>
+  </div>;
+}
+
+/** A strip of cards. It swipes on a phone; a mouse gets arrows, shown only when there is more that way. */
+function Rail({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), [at, set] = useState<[boolean, boolean]>([false, true]), look = useCallback(() => { const e = box.current; if (e) set([e.scrollLeft > 8, e.scrollLeft + e.clientWidth < e.scrollWidth - 8]); }, []);
+  useEffect(() => { look(); addEventListener("resize", look); return () => removeEventListener("resize", look); }, [look]);
+  const by = (d: number) => box.current?.scrollBy({ left: d * box.current.clientWidth * .7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), arrow = <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>;
+  return <section className="wrap rail" aria-label="Live, next and latest matches"><button className="b" hidden={!at[0]} onClick={() => by(-1)} aria-label="Earlier cards">{arrow}</button><div ref={box} onScroll={look}>{children}</div><button hidden={!at[1]} onClick={() => by(1)} aria-label="More cards">{arrow}</button></section>;
 }
 
 export default function Home() {
-  const { data: ix, error, retry } = useData<Index>("index.json"), now = useNow();
-  const [pick, setPick] = useState(0), [g, setG] = useState<"m" | "f">("m");
-  const L = useLive();
-  // The series still being played, soonest next match first.
-  const heads = useMemo(() => {
-    if (!ix) return [];
-    const T = Date.now(), out: { sid: string; name: string; next?: Fixture; last: string; type: string; w: string }[] = [];
-    for (const f of [...ix.fixtures].sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date))) {
-      if (out.some((o) => o.sid === f.sid)) continue;
-      const last = ix.matches.find((c) => c.sid === f.sid), next = ix.fixtures.filter((x) => x.sid === f.sid && !x.result && phase(x, T) !== "over").sort((a, b) => a.date.localeCompare(b.date))[0];
-      if (last && next) out.push({ sid: f.sid, name: next.teams.map((t) => t.c).join(" v "), next, last: last.id, type: last.type, w: next.start ?? next.date });
-    }
-    if (!out.length && ix.matches[0]) out.push({ sid: ix.matches[0].sid, name: ix.matches[0].teams.map((t) => t.c).join(" v "), last: ix.matches[0].id, type: ix.matches[0].type, w: "" });
-    return out.sort((a, b) => a.w.localeCompare(b.w)).slice(0, 4);
-  }, [ix]);
-  const h = heads[pick], doc = useData<MatchDoc>(h ? `m/${h.last}.json` : null), m = useMemo(() => (doc.data ? decode(doc.data) : null), [doc.data]);
+  const { data: ix, error, retry } = useData<Index>("index.json"), now = useNow(), [g, setG] = useState<"m" | "f">("m"), L = useLive();
+  // The newest match of the series that plays next, or simply the newest match.
+  const star = useMemo(() => { if (!ix) return null; for (const f of soonest(ix.fixtures, Date.now())) { const c = ix.matches.find((x) => x.sid === f.sid); if (c) return c.id; } return ix.matches[0]?.id ?? null; }, [ix]);
+  const doc = useData<MatchDoc>(star ? `m/${star}.json` : null), m = useMemo(() => (doc.data ? decode(doc.data) : null), [doc.data]);
   if (error) return <Failed error={error} retry={retry} what="page" />;
-  if (!ix || !h) return <Loading what="Loading the scoreboard" />;
-  const liveNow = L.now;
-  const upcoming = ix.fixtures.filter((f) => !f.result && phase(f, now) !== "over").sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date));
-  const big = new Set(heads.map((x) => x.sid)), three = ix.matches.filter((c) => big.has(c.sid)).slice(0, 9), recent = ix.matches.filter((c) => c.type !== "IPL" && !big.has(c.sid)).slice(0, 9), pend = ix.fixtures.filter((f) => f.result);
+  if (!ix) return <Loading what="Loading the scoreboard" />;
+  const next = soonest(ix.fixtures, now).filter((f) => !L.now.some((x) => isFixture(x, f))), done = ix.matches.filter((c) => c.type !== "IPL"), fresh = ix.fixtures.filter((f) => f.result);
   return <>
     <h1 className="sr">{BRAND}: every ball of international cricket, taken apart</h1>
-    <div className="wrap" style={{ paddingBlock: 10 }}><div className="seg" role="group" aria-label="Series">{heads.map((x, i) => <button key={x.sid} aria-pressed={i === pick} onClick={() => setPick(i)}>{x.name}</button>)}</div></div>
-    {m && m.id === h.last ? <Hero key={m.id} m={m} next={h.next} now={now} /> : doc.error ? <Failed error={doc.error} retry={doc.retry} what="match" /> : <div style={{ minHeight: 560 }}><Loading what="Loading the match" /></div>}
-    {liveNow.length > 0 && <section className="sec wrap"><h2 className="d h2">Live now</h2><ul>{liveNow.map((x) => <LiveRow key={x.id} m={x} fx={ix.fixtures} />)}</ul></section>}
-    <section className="sec wrap"><h2 className="d h2">Coming up</h2><ul>{upcoming.slice(0, 6).map((f) => <FixtureRow key={f.id} f={f} now={now} />)}</ul></section>
-    <section className="sec wrap"><h2 className="d h2">{heads.length === 3 ? "The big three series" : "The big series"}</h2>
-      {pend.length > 0 && <ul style={{ marginBottom: 26 }}>{pend.map((f) => <FixtureRow key={f.id} f={f} now={now} />)}</ul>}
-      <div className="cards">{three.map((c) => <MatchCard key={c.id} c={c} />)}</div></section>
-    <section className="sec wrap"><h2 className="d h2">Also just finished</h2><div className="cards">{recent.map((c) => <MatchCard key={c.id} c={c} />)}</div><p style={{ marginTop: 22 }}><A className="btn q" to="/matches">All {ix.matches.length} matches</A></p></section>
-    <section className="sec wrap"><div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 16, flexWrap: "wrap" }}><div><h2 className="d h2" style={{ marginBottom: 6 }}>Who's running hot</h2><p className="lede" style={{ marginBottom: 24 }}>Internationals between full members since 1 October 2026.</p></div>
-      <div className="seg" role="group" aria-label="Competition"><button aria-pressed={g === "m"} onClick={() => setG("m")}>Men</button><button aria-pressed={g === "f"} onClick={() => setG("f")}>Women</button></div></div>
-      <div className="lead"><Leaders t="Most runs" L={ix.leaders[g].runs} /><Leaders t="Most wickets" L={ix.leaders[g].wkts} /><Leaders t="Most sixes" L={ix.leaders[g].sixes} /></div></section>
+    <Rail>{L.now.map((x) => <LiveCard key={x.id} m={x} fx={ix.fixtures} />)}{next.slice(0, 2).map((f) => <FixtureCard key={f.id} f={f} now={now} />)}{fresh.map((f) => <FixtureCard key={f.id} f={f} now={now} />)}{done.slice(0, 4).map((c) => <MatchCard key={c.id} c={c} />)}</Rail>
+    <section className="wrap">{m ? <Feature key={m.id} m={m} /> : doc.error ? <Failed error={doc.error} retry={doc.retry} what="match" /> : <div style={{ minHeight: 560 }}><Loading what="Loading the match" /></div>}</section>
+    {next.length > 2 && <section className="sec wrap"><Head t="Coming up" to="/schedule" more="Full schedule" /><div className="cards">{next.slice(2, 5).map((f) => <FixtureCard key={f.id} f={f} now={now} />)}</div></section>}
+    <section className="sec wrap"><Head t="Results" to="/matches" more="All results" /><div className="cards few">{done.slice(4, 10).map((c) => <MatchCard key={c.id} c={c} />)}</div></section>
+    <section className="sec wrap"><Head t="Top players" to="/stats" more="All stats"><Sex g={g} set={setG} /></Head><div className="lead"><Leaders t="Most runs" L={ix.leaders[g].runs} n={3} /><Leaders t="Most wickets" L={ix.leaders[g].wkts} n={3} /><Leaders t="Most sixes" L={ix.leaders[g].sixes} n={3} /></div></section>
   </>;
 }

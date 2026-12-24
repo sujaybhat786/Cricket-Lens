@@ -21,7 +21,7 @@ export const describe = (p: { h?: string; b?: string; w?: 1 }) => [hand(p.h), p.
 const line = (r?: number[]) => (r ? [r[1] >= 12 && `${r[0]} runs at ${((100 * r[0]) / r[1]).toFixed(0)}`, r[4] >= 12 && `${r[2]} wkts at ${((6 * r[3]) / r[4]).toFixed(1)}`].filter(Boolean).join(", ") : "");
 
 /** Player Lab. Opens on the players of this match; search reaches everyone we hold a dossier for. */
-export function PlayerLab({ ids, g, star }: { ids: string[]; g: string; star?: string }) {
+export function PlayerLab({ ids, g, star, hint = "The players in this match. Search for anyone else." }: { ids: string[]; g: string; star?: string; hint?: string }) {
   const base = useFmt(), all = useData<PlayerRow[]>("players.json"), { playerId, setPlayer, comparePlayerId, setComparePlayer } = useStore(), [q, setQ] = useState(""), [pick, setPick] = useState<Fmt["key"] | null>(null);
   const pool = useMemo(() => (all.data ?? []).filter((p) => (p.g ?? "m") === g), [all.data, g]), byId = useMemo(() => new Map(pool.map((p) => [p.i, p])), [pool]);
   const weight = (p: PlayerRow) => { const r = p.f[base.key]; return r ? r[0] + r[2] * 25 : 0; };
@@ -30,7 +30,7 @@ export function PlayerLab({ ids, g, star }: { ids: string[]; g: string; star?: s
   const d = useData<Dossier>(id ? `l/${id}.json` : null), c = useData<Dossier>(comparePlayerId ? `l/${comparePlayerId}.json` : null), book = useData<TeamBook>(`t/${bookOf(f.key === "T20" ? "T20I" : f.key, g)}.json`);
   const p = useMemo(() => (d.data ? toPlayer(d.data, f, row) : null), [d.data, f, row]), cmp = useMemo(() => (c.data?.f[f.key] ? toPlayer(c.data, f) : null), [c.data, f]);
   return <section aria-label="Player Lab">
-    <div className="finder"><input className="input" type="search" aria-label="Search any player" placeholder="Search any player" value={q} onChange={(e) => setQ(e.target.value)} /><p className="mono hint">{q ? `${list.length} match${list.length === 1 ? "" : "es"}` : "The players in this match. Search for anyone else."}</p></div>
+    <div className="finder"><input className="input" type="search" aria-label="Search any player" placeholder="Search any player" value={q} onChange={(e) => setQ(e.target.value)} /><p className="mono hint">{q ? `${list.length} match${list.length === 1 ? "" : "es"}` : hint}</p></div>
     <div className="reel">{list.map((x) => <button key={x.i} className={`picker-card ${id === x.i ? "selected" : ""}`} aria-pressed={id === x.i} onClick={() => setPlayer(x.i)}><b>{x.n}</b><small>{x.t}, {describe(x as never)}</small><small className="mono">{line(x.f[base.key])}</small></button>)}{all.data && !list.length && <p className="scout-note warn">{q ? "No player by that name in our records." : "We hold no dossiers for these players."}</p>}</div>
     {all.error || d.error ? <p className="scout-note warn">That player's record didn't load. <button className="chip" onClick={() => { all.retry(); d.retry(); }}>Try again</button></p> : !p ? <div className="panel" style={{ minHeight: 420 }}>Loading the dossier</div>
       : <FmtCtx.Provider value={f}><Dossiers key={p.id} p={p} cmp={cmp} f={f} book={book.data} tools={<><div className="chip-row" role="group" aria-label="Format">{keys.map((k) => <button key={k} className={`chip ${k === f.key ? "active" : ""}`} aria-pressed={k === f.key} onClick={() => setPick(k)}>{k === "T20" ? "T20 and IPL" : k}</button>)}</div>

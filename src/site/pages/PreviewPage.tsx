@@ -33,7 +33,7 @@ function Clock({ ms }: { ms: number }) {
 }
 function Top({ f, live }: { f: Preview; live?: LiveMatch }) {
   const now = useNow(), p = phase(f, now), [a, b] = f.teams, S = (t: 0 | 1) => live?.sc.filter((x) => live.teams[x.t].c === f.teams[t].c).map((x) => `${x.r}/${x.w}`).join(" & ") || f.scores?.[t];
-  return <Board tall codes={[a.c, b.c]} top={[<>{f.no}<span className="hide-s">, {f.event}</span></>, <><span className="hide-s">{f.venue}, </span>{f.city}</>]} left={<><span className="code d xl">{a.c}</span>{S(0) && <span className="past d">{S(0)}</span>}</>} right={<><span className="code d xl">{b.c}</span>{S(1) && <span className="past d">{S(1)}</span>}</>}
+  return <Board tall codes={[a.c, b.c]} top={[<><b>{f.event}</b><small>{f.no}</small></>, <><b className="hide-s">{f.venue}</b><small>{f.city}</small></>]} left={<><span className="code d xl">{a.c}</span>{S(0) && <span className="past d">{S(0)}</span>}</>} right={<><span className="code d xl">{b.c}</span>{S(1) && <span className="past d">{S(1)}</span>}</>}
     foot={<div className="board-foot"><div className="wrap">{live ? <p className="res d">{live.status}</p> : p === "soon" && f.start ? <Clock ms={Date.parse(f.start) - now} /> : <p className="res d">{p === "result" ? f.result : p === "on" ? "Being played now" : p === "soon" ? dayYear(f.date) : "Finished"}</p>}<p className="mute">{p === "soon" ? `${day(f.start ?? f.date)}, ${local(f)}${f.start ? " your time" : ""}` : p === "result" ? `Player of the match: ${f.pom}` : live ? "Live" : "Ball-by-ball records usually arrive a day or two after the match."}</p></div></div>} />;
 }
 

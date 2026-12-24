@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { overs, short, span, type Match } from "../data";
+import { gender, overs, short, span, type Match } from "../data";
 import { Flag } from "./Flag";
 import type { Replay, State } from "./replay";
 
@@ -22,7 +22,7 @@ export function MatchHero({ m, s, r }: { m: Match; s: State; r: Replay }) {
     return <div className={on ? "on" : ""}><span className="code d">{m.teams[t].c}</span>{test && <span className="past d">{mine.slice(0, -1).map((z) => f(z, true).join("")).join(" & ")}{mine.length > 1 ? " &" : ""}</span>}<span className="big d">{cur ? <>{f(cur, cur.i < s.inn || done)[0]}<small>{f(cur, cur.i < s.inn || done)[1]}</small></> : "–"}</span><span className="ovs">{cur ? `${overs(cur.x!.n)} overs` : "Yet to bat"}</span></div>;
   };
   const tgt = m.I[s.inn].tg?.[0], need = tgt && b && !done ? tgt - b.tot : 0, left = tgt && b ? Math.round((m.I[s.inn].tg![1] ?? 0) * 6) - b.n : 0, lead = s.lead ? `${m.teams[s.lead > 0 ? 0 : 1].n} lead by ${Math.abs(s.lead)}` : "Scores level";
-  return <Board codes={[m.teams[0].c, m.teams[1].c]} top={[<>{m.no}<span className="hide-s">, {m.event}</span></>, <><span className="hide-s">{m.venue}, </span>{span(m.date, m.end)}</>]} left={side(0)} right={side(1)}
+  return <Board codes={[m.teams[0].c, m.teams[1].c]} top={[<><b>{m.event}</b><small>{m.no}{gender(m) && `, ${gender(m)}`}</small></>, <><b className="hide-s">{m.venue}</b><small>{span(m.date, m.end)}</small></>]} left={side(0)} right={side(1)}
     foot={<><div className="board-foot"><div className="wrap"><p className="res d">{done ? m.res : ev ? ev[3] : b ? `${short(m.pl[b.bw].n)} to ${short(m.pl[b.s].n)}` : ""}</p>
       {done ? <p className="mute">{m.pom?.length ? `Player of the match: ${m.pom.map((p) => p.n).join(", ")}` : m.venue}</p> : m.prob ? <Tug a={s.p} codes={[m.teams[0].c, m.teams[1].c]} label={need > 0 ? `${need} needed from ${left}` : "Estimated win chance"} /> : <p className="mute">{lead}</p>}</div></div>
       {word && <div className={`flash d ${word === "WICKET" ? "wk" : ""} ${word.length > 5 ? "long" : ""}`} key={r.pos} aria-hidden="true">{word}</div>}<p className="sr" aria-live="polite">{r.playing ? ev?.[3] ?? "" : done ? m.res : ""}</p></>} />;
