@@ -23,3 +23,7 @@ data/raw_all/
 data/archive/
 data/cache/
 data/photos/
+
+# Cloudflare local files; .dev.vars can hold a key
+.wrangler/
+.dev.vars*

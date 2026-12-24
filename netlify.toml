@@ -1,8 +1,8 @@
 # Netlify build config for Silly Point (Vite + React + TS static build).
 #
 # `npm run build` type-checks and bundles, copies the match data in public/d, then
-# scripts/prerender.mjs writes one HTML file per page. The only server code is the
-# optional live-score function.
+# scripts/prerender.mjs writes one HTML file per page. Live scores only run on
+# Cloudflare (wrangler.jsonc).
 
 [build]
   command = "npm run build"
@@ -12,7 +12,4 @@
   # Vite 8 requires Node 20.19+/22.12+; pin 22 to match local development.
   NODE_VERSION = "22"
 
-[functions]
-  directory = "netlify/functions"
-
-# Headers and redirects live in public/_headers and public/_redirects, which Netlify and Cloudflare Pages both read.
+# Headers and redirects live in public/_headers and public/_redirects, which Netlify and Cloudflare both read.

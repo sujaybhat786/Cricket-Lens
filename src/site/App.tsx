@@ -2,7 +2,6 @@ import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
 import { A, go, usePath } from "./router";
 import { useData, type Index } from "./data";
 import { Failed, Loading } from "./ui";
-import { LIVE } from "./live";
 import { BRAND } from "./brand";
 import Home from "./pages/Home";
 import "./theme.css";
@@ -28,7 +27,7 @@ export default function App() {
   const cur = (x: string) => (a === x || (x === "matches" && ["series", "preview"].includes(a)) || (x === "labs" && a === "match") ? "page" : undefined);
   return (
     <div className="site">
-      <header className="bar"><div className="wrap"><A to="/" className="mark d" aria-label={`${BRAND} home`}>{BRAND}</A><nav aria-label="Main">{LIVE && <A to="/live" aria-current={cur("live")}>Live</A>}<A to="/labs" aria-current={cur("labs")}>Match Lab</A><A to="/matches" aria-current={cur("matches")}>Matches</A><A to="/about" aria-current={cur("about")}>About</A></nav></div></header>
+      <header className="bar"><div className="wrap"><A to="/" className="mark d" aria-label={`${BRAND} home`}>{BRAND}</A><nav aria-label="Main"><A to="/live" aria-current={cur("live")}>Live</A><A to="/labs" aria-current={cur("labs")}>Match Lab</A><A to="/matches" aria-current={cur("matches")}>Matches</A><A to="/about" aria-current={cur("about")}>About</A></nav></div></header>
       <main><Guard key={`${a}/${b}`}><Suspense fallback={<Loading />}>{page}</Suspense></Guard></main>
       <footer className="foot"><div className="wrap"><b style={{ color: "var(--act)" }}>{BRAND}</b><p>Ball-by-ball data from <a href="https://cricsheet.org">Cricsheet</a>. This dataset is made available under the Open Data Commons Attribution License: <a href="http://opendatacommons.org/licenses/by/1.0/">http://opendatacommons.org/licenses/by/1.0/</a>. Win probability is our estimate, and wagon wheels and pitch maps are modelled. <A to="/about">How it works</A>. An independent fan project, not connected to any board, league or team.</p></div></footer>
     </div>

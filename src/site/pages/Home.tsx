@@ -6,7 +6,7 @@ import { stateAt, useReplay } from "../match/replay";
 import { MatchHero } from "../match/Hero";
 import { Strip } from "../match/Strip";
 import { BRAND } from "../brand";
-import { useLive, type LiveMatch } from "../live";
+import { useLive } from "../live";
 import { countdown, FixtureRow, Leaders, LiveRow, local, MatchCard, phase, useNow } from "./parts";
 import { day, type Fixture, type Match } from "../data";
 
@@ -28,7 +28,7 @@ function Hero({ m, next, now}: { m: Match; next?: Fixture; now: number }) {
 export default function Home() {
   const { data: ix, error, retry } = useData<Index>("index.json"), now = useNow();
   const [pick, setPick] = useState(0), [g, setG] = useState<"m" | "f">("m");
-  const L = useLive<{ matches: LiveMatch[] }>();
+  const L = useLive();
   // The series still being played, soonest next match first.
   const heads = useMemo(() => {
     if (!ix) return [];
@@ -44,14 +44,14 @@ export default function Home() {
   const h = heads[pick], doc = useData<MatchDoc>(h ? `m/${h.last}.json` : null), m = useMemo(() => (doc.data ? decode(doc.data) : null), [doc.data]);
   if (error) return <Failed error={error} retry={retry} what="page" />;
   if (!ix || !h) return <Loading what="Loading the scoreboard" />;
-  const liveNow = L.data?.matches.filter((x) => x.started && !x.ended) ?? [];
+  const liveNow = L.now;
   const upcoming = ix.fixtures.filter((f) => !f.result && phase(f, now) !== "over").sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date));
   const big = new Set(heads.map((x) => x.sid)), three = ix.matches.filter((c) => big.has(c.sid)).slice(0, 9), recent = ix.matches.filter((c) => c.type !== "IPL" && !big.has(c.sid)).slice(0, 9), pend = ix.fixtures.filter((f) => f.result);
   return <>
     <h1 className="sr">{BRAND}: every ball of international cricket, taken apart</h1>
     <div className="wrap" style={{ paddingBlock: 10 }}><div className="seg" role="group" aria-label="Series">{heads.map((x, i) => <button key={x.sid} aria-pressed={i === pick} onClick={() => setPick(i)}>{x.name}</button>)}</div></div>
     {m && m.id === h.last ? <Hero key={m.id} m={m} next={h.next} now={now} /> : doc.error ? <Failed error={doc.error} retry={doc.retry} what="match" /> : <div style={{ minHeight: 560 }}><Loading what="Loading the match" /></div>}
-    {liveNow.length > 0 && <section className="sec wrap"><h2 className="d h2">Live now</h2><ul>{liveNow.map((x) => <LiveRow key={x.id} m={x} />)}</ul></section>}
+    {liveNow.length > 0 && <section className="sec wrap"><h2 className="d h2">Live now</h2><ul>{liveNow.map((x) => <LiveRow key={x.id} m={x} fx={ix.fixtures} />)}</ul></section>}
     <section className="sec wrap"><h2 className="d h2">Coming up</h2><ul>{upcoming.slice(0, 6).map((f) => <FixtureRow key={f.id} f={f} now={now} />)}</ul></section>
     <section className="sec wrap"><h2 className="d h2">{heads.length === 3 ? "The big three series" : "The big series"}</h2>
       {pend.length > 0 && <ul style={{ marginBottom: 26 }}>{pend.map((f) => <FixtureRow key={f.id} f={f} now={now} />)}</ul>}

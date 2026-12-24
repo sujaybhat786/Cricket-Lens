@@ -100,3 +100,5 @@ main { display: block; min-height: 100dvh; }
 @media (max-width: 640px) { .board-foot .wrap { flex-direction: column; align-items: flex-start; justify-content: center; min-height: 128px; } .board-foot .mute { text-align: left; } .tugbar { width: 100%; grid-template-columns: auto 1fr auto; } .board-in, .board.tall .board-in { min-height: 250px; } .board .flag { opacity: .72; } .mini-flag { width: 24px; height: 18px; } .phead .flag { width: 90%; opacity: .55; } }
 
 .bar nav a, .mark { white-space: nowrap; } @media (max-width: 350px) { .bar .wrap { gap: 8px; } .mark { font-size: 14.5px; } .bar nav { font-size: 13px; gap: 9px; } }
+/* Four links and the name do not fit a small phone. About is in the footer too. */
+.bar .mark { white-space: nowrap; } @media (max-width: 400px) { .bar nav a[href="/about"] { display: none; } }

@@ -3,7 +3,7 @@ import { A } from "../router";
 import { TEAM } from "../../viz/common";
 import { Mini } from "../match/Flag";
 import { Face } from "../ui";
-import type { LiveMatch } from "../live";
+import { isFixture, type LiveMatch } from "../live";
 import { day, gender, overs, score, span, type Card, type Fixture, type Leader } from "../data";
 
 export function MatchCard({ c }: { c: Card }) {
@@ -44,4 +44,5 @@ export function Leaders({ t, L }: { t: string; L: Leader[] }) {
     <A to={`/player/${a.i}`} className="ld one"><Face p={a} big /><div><div className="d">{a.v}</div><b>{a.n}</b><br /><span className="mute">{a.team}, {a.sub}</span></div></A>
     {r.map((x) => <A key={x.i} to={`/player/${x.i}`} className="ld"><Face p={x} /><div><b>{x.n}</b><br /><span className="mute">{x.team}, {x.sub}</span></div><div className="d">{x.v}</div></A>)}</div>;
 }
-export const LiveRow = ({ m }: { m: LiveMatch }) => <li><A className="fx" to={`/live/${m.id}`}><span><b style={{ color: "var(--wkt)" }}>Live</b><br /><span className="mute" style={{ fontSize: 14.5 }}>{m.type}{m.g === "f" ? ", Women" : ""}</span></span><span className="vs d"><Mini c={m.teams[0].c} />{m.teams[0].n} v <Mini c={m.teams[1].c} />{m.teams[1].n}</span><span className="mute">{m.status}</span><span className="r">{m.sc.map((s, i) => <b key={i} style={{ display: "block" }}>{m.teams[s.t].c} {score(s.r, s.w)} <span className="mute">({overs(s.n)})</span></b>)}</span></A></li>;
+/** Goes to the preview when there is one: it shows the live score with all the matchups under it. */
+export const LiveRow = ({ m, fx }: { m: LiveMatch; fx?: Fixture[] }) => <li><A className="fx" to={fx?.some((f) => isFixture(m, f)) ? `/preview/${fx.find((f) => isFixture(m, f))!.id}` : `/live/${m.id}`}><span><b style={{ color: "var(--wkt)" }}>Live</b><br /><span className="mute" style={{ fontSize: 14.5 }}>{m.type}{m.g === "f" ? ", Women" : ""}</span></span><span className="vs d"><Mini c={m.teams[0].c} />{m.teams[0].n} v <Mini c={m.teams[1].c} />{m.teams[1].n}</span><span className="mute">{m.status}</span><span className="r">{m.sc.map((s, i) => <b key={i} style={{ display: "block" }}>{m.teams[s.t].c} {score(s.r, s.w)} <span className="mute">({overs(s.n)})</span></b>)}</span></A></li>;

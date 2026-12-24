@@ -1,0 +1,13 @@
+// Cloudflare setup. Every deploy reads this file, so there is nothing to set by hand
+// except one secret: CRICKET_API_KEY (Settings > Variables and Secrets).
+{
+  "name": "silly-point",
+  "main": "server/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveScores" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveScores"] }],
+  "observability": { "enabled": true }
+}
