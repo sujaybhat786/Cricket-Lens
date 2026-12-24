@@ -1,9 +1,8 @@
 # Netlify build config for Silly Point (Vite + React + TS static build).
 #
-# The app is a single-page, no-router scroll site: `npm run build` type-checks
-# and bundles into dist/, and Vite copies public/ (including the pre-processed
-# Cricsheet JSON under public/data/processed) into dist/, so the deployed site
-# is fully self-contained with no runtime API calls.
+# `npm run build` type-checks and bundles, copies the match data in public/d, then
+# scripts/prerender.mjs writes one HTML file per page. The only server code is the
+# optional live-score function.
 
 [build]
   command = "npm run build"

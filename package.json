@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "data": "python3 scripts/refresh.py",
     "etl": "python3 scripts/etl.py",
+    "smoke": "node scripts/smoke.mjs",
     "check": "python3 scripts/check_data.py && node --experimental-strip-types scripts/check_winprob.mjs && node --test server/live-core.test.mjs"
   },
   "dependencies": {

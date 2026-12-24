@@ -29,7 +29,11 @@ The key never reaches the browser. The CDN caches each response for 30 seconds, 
 
 ## Hosting
 
-The site is static files plus one small function, and runs on Netlify or Cloudflare Pages without changes (build `npm run build`, output `dist`). A visit is about 220 KB. On Cloudflare, set `SITE_URL` to the public address so share links are right.
+The site is static files plus one small function. Build command `npm run build`, output folder `dist`, Node 22. It runs on Cloudflare Pages (static traffic is free and unmetered) or Netlify (metered: the free plan pauses the site when its monthly credits run out).
+
+Set `SITE_URL` to the public address, for example `https://example.com`, so shared links, share images and the sitemap point to it. Every page is its own HTML file, so no rewrite rules are needed apart from live matches.
+
+After each deploy, run `npm run smoke -- https://your-address`. It checks pages, share images, headers, data and 404s on the real site.
 
 ## Where things are
 

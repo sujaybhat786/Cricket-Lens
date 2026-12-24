@@ -1,0 +1,21 @@
+/** After a deploy: npm run smoke -- https://your-address
+ * Checks the live site the way a visitor, a chat app and a search engine see it. */
+import { readFileSync } from "node:fs";
+const S = (process.argv[2] ?? "https://cricastra.netlify.app").replace(/\/$/, ""), ix = JSON.parse(readFileSync("public/d/index.json", "utf8")), bad = [];
+let n = 0; const ok = (t, name) => { n++; if (!t) bad.push(name); };
+const get = async (p, o) => { const r = await fetch(S + p, { signal: AbortSignal.timeout(20000), ...o }); return { r, t: await r.text() }; }, tag = (t, p) => t.match(new RegExp(`property="${p}" content="([^"]*)"`))?.[1];
+const m = ix.matches[0], f = ix.fixtures.find((x) => !x.result) ?? ix.fixtures[0], P = ["/", "/labs", "/matches", "/about", `/series/${m.sid}`, `/match/${m.id}`, `/match/${m.id}/scorecard`, `/match/${m.id}/players`, `/match/${m.id}/teams`, `/preview/${f.id}`, "/player/ba607b88"];
+const heads = await Promise.all(P.map(async (p) => {
+  const { r, t } = await get(p); ok(r.status === 200, `${p} answers ${r.status}`); ok(new URL(r.url).pathname === p, `${p} redirects to ${r.url}`);
+  ok(/og:title/.test(t) && /name="description"/.test(t), `${p} has no share title`); ok(t.includes(`<link rel="canonical" href="${S}/`), `${p} names another address: ${t.match(/canonical" href="([^"]*)/)?.[1]}`);
+  const img = tag(t, "og:image"); if (img) { const i = await fetch(img); await i.arrayBuffer(); ok(i.ok && i.headers.get("content-type") === "image/png", `${p} share image: ${i.status}`); } return tag(t, "og:title");
+}));
+ok(heads[5]?.includes(m.teams[0].n), "the match page has the wrong title for shared links");
+const h = await get("/"), js = h.t.match(/\/assets\/[^"]+\.js/)?.[0], a = await get(js), d = await get("/d/index.json"), live = JSON.parse(d.t);
+ok(/default-src 'self'/.test(h.r.headers.get("content-security-policy") ?? ""), "security headers are missing"); ok(/immutable/.test(a.r.headers.get("cache-control") ?? ""), "scripts are not cached"); ok(/max-age=300/.test(d.r.headers.get("cache-control") ?? ""), "data cache rule is missing");
+ok(live.built === ix.built, `data on the site is from ${live.built}, here it is ${ix.built}`);
+for (const p of ["/match/nope", "/nope"]) { const { r } = await get(p); ok(r.status === 404, `${p} should be a 404, is ${r.status}`); }
+{ const { r, t } = await get("/live/any"); ok(r.status === 200 && new URL(r.url).pathname === "/live/any" && t.includes("/assets/"), "live match pages do not open"); }
+const sm = await get("/sitemap.xml"); ok(sm.t.includes(`<loc>${S}/match/${m.id}</loc>`), "the sitemap names another address"); ok((await get("/robots.txt")).t.includes(`${S}/sitemap.xml`), "robots.txt names another address");
+const api = await get("/api/live"); let j = {}; try { j = JSON.parse(api.t); } catch { /* reported below */ } ok(typeof j.configured === "boolean", `the live endpoint answers ${api.r.status}`);
+console.log(`${S}: ${n} checks, ${bad.length} problems. Newest match ${live.latest}. Live scores ${j.configured ? "on" : "off"}.`); bad.forEach((b) => console.log("  - " + b)); process.exit(bad.length ? 1 : 0);

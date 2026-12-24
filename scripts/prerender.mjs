@@ -6,7 +6,7 @@ import wawoff2 from "wawoff2";
 import { FLAGS, kit } from "../src/site/teams.ts";
 import { BRAND } from "../src/site/brand.ts";
 
-const SITE = (process.env.SITE_URL || process.env.URL || process.env.CF_PAGES_URL || "https://cricastra.netlify.app").replace(/\/$/, "");
+const SITE = (process.env.SITE_URL || process.env.URL || process.env.CF_PAGES_URL?.replace(/\/\/[0-9a-f]{8}\./, "//") || "https://cricastra.netlify.app").replace(/\/$/, "");
 const J = (p) => JSON.parse(readFileSync(p, "utf8")), ix = J("dist/d/index.json"), fonts = readdirSync("dist/assets").filter((f) => /^(anybody-latin-wdth|archivo-latin-wght)-normal/.test(f)).map((f) => `<link rel="preload" href="/assets/${f}" as="font" type="font/woff2" crossorigin />`).join(""),
   tpl = readFileSync("dist/index.html", "utf8").replace("<!--meta-->", fonts + "<!--meta-->");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -26,10 +26,11 @@ function card({ codes, a, b, win, top, line }) {
 }
 const png = (svg) => new Resvg(svg, { font: { fontFiles: files, loadSystemFonts: false } }).render().asPng();
 const pages = [];
-function page(path, { title, desc, img, ld, data }) {
-  const u = SITE + path, m = `<link rel="canonical" href="${u}" /><meta property="og:type" content="website" /><meta property="og:site_name" content="${BRAND}" /><meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(desc)}" /><meta property="og:url" content="${u}" /><meta property="og:image" content="${SITE}${img}" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />${data ? `<link rel="preload" href="/d/${data}" as="fetch" crossorigin />` : ""}${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
+/** Every address is its own file, so hosts need no rewrite rules and unknown addresses get a true 404. `of`: the main page this one is a part of. */
+function page(path, { title, desc, img, ld, data, of }) {
+  const u = SITE + (of ?? path), m = `<link rel="canonical" href="${u}" /><meta property="og:type" content="website" /><meta property="og:site_name" content="${BRAND}" /><meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(desc)}" /><meta property="og:url" content="${u}" /><meta property="og:image" content="${SITE}${img}" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />${data ? `<link rel="preload" href="/d/${data}" as="fetch" crossorigin />` : ""}${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
   const html = tpl.replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`).replace(/(<meta name="description" content=")[^"]*/, `$1${esc(desc)}`).replace("<!--meta-->", m).replace('<div id="root"></div>', `<div id="root"></div><noscript><h1>${esc(title)}</h1><p>${esc(desc)}</p></noscript>`);
-  mkdirSync("dist" + path, { recursive: true }); writeFileSync(`dist${path === "/" ? "" : path}/index.html`, html); pages.push(u);
+  const f = `dist${path === "/" ? "/index" : path}.html`; mkdirSync(f.slice(0, f.lastIndexOf("/")), { recursive: true }); writeFileSync(f, html); if (!of) pages.push(u);
 }
 mkdirSync("dist/og", { recursive: true });
 const sc = (c, t) => { const s = c.sc.filter((x) => x[0] === t).map((x) => (x[2] === 10 ? `${x[1]}` : `${x[1]}/${x[2]}${x[4] ? "d" : ""}`)); return s.length ? s : ["–"]; };
@@ -38,7 +39,9 @@ const ld = (x, start) => ({ "@context": "https://schema.org", "@type": "SportsEv
 for (const c of ix.matches) {
   const a = sc(c, 0), b = sc(c, 1);
   writeFileSync(`dist/og/${c.id}.png`, png(card({ codes: c.teams.map((t) => t.c), a, b, win: c.win, top: `${c.no}${W(c)}, ${c.event}`, line: c.res })));
-  page(`/match/${c.id}`, { title: `${c.teams[0].n} v ${c.teams[1].n}${W(c)}, ${c.no}: ${c.res}`, desc: `${c.teams[0].c} ${a.join(" & ")}, ${c.teams[1].c} ${b.join(" & ")}. ${c.venue}, ${D(c.end)}. Match Lab, wagon wheels, pitch maps, full scorecard and every ball.`, img: `/og/${c.id}.png`, data: `m/${c.id}.json`, ld: ld(c, c.date) });
+  const p = { title: `${c.teams[0].n} v ${c.teams[1].n}${W(c)}, ${c.no}: ${c.res}`, desc: `${c.teams[0].c} ${a.join(" & ")}, ${c.teams[1].c} ${b.join(" & ")}. ${c.venue}, ${D(c.end)}. Match Lab, wagon wheels, pitch maps, full scorecard and every ball.`, img: `/og/${c.id}.png`, data: `m/${c.id}.json`, ld: ld(c, c.date) };
+  page(`/match/${c.id}`, p);
+  for (const [t, n] of [["scorecard", "Scorecard"], ["players", "Player Lab"], ["teams", "Team Lab"]]) page(`/match/${c.id}/${t}`, { ...p, title: `${n}: ${p.title}`, ld: undefined, of: `/match/${c.id}` });
 }
 for (const f of ix.fixtures) {
   writeFileSync(`dist/og/${f.id}.png`, png(card({ codes: f.teams.map((t) => t.c), a: [f.scores?.[0].split(" ")[0] ?? ""], b: [f.scores?.[1].split(" ")[0] ?? ""], top: `${f.no}, ${f.event}`, line: f.result ?? `${D(f.date)}, ${f.city}` })));
@@ -49,8 +52,17 @@ for (const s of ix.series) page(`/series/${s.id}`, { title: `${s.name}: results,
 page("/matches", { title: `Cricket results and replays | ${BRAND}`, desc: `${ix.matches.length} matches, each with a full scorecard and a ball-by-ball replay.`, img: hero });
 page("/about", { title: `About ${BRAND}: sources and method`, desc: "Where the numbers come from, how win probability is worked out and tested, and which charts are modelled.", img: hero });
 page("/", { title: `${BRAND}: every match, taken apart ball by ball`, desc: "Every ball of every match, taken apart: wagon wheels, pitch maps, matchups and win probability for India v Sri Lanka, Australia v New Zealand, South Africa v England and more.", data: "index.json", img: hero });
-writeFileSync("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((u) => `<url><loc>${u}</loc></url>`).join("")}</urlset>`);
 writeFileSync("dist/robots.txt", `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
-writeFileSync("dist/app.html", tpl.replace("<!--meta-->", ""));
+page("/labs", { title: `Match Lab | ${BRAND}`, desc: "The newest match, taken apart ball by ball.", img: `/og/${ix.matches[0].id}.png`, of: `/match/${ix.matches[0].id}` });
+const n = (x) => x.toLocaleString("en-GB");
+for (const f of readdirSync("public/d/p")) {
+  const p = JSON.parse(readFileSync(`public/d/p/${f}`, "utf8")), F = ["Test", "ODI", "T20I", "IPL"].filter((k) => p.rec[k]), sum = (k) => F.reduce((a, x) => a + p.rec[x][k], 0), bowls = sum("bb") > sum("b") * 1.2;
+  page(`/player/${p.i}`, { title: `${p.n}, ${p.team}: record, form and duels | ${BRAND}`, desc: `${p.n} in our ball-by-ball records: ${F.map((k) => (bowls ? `${n(p.rec[k].w)} ${k} wickets` : `${n(p.rec[k].r)} ${k} runs`)).join(", ")}. Recent form and head-to-head duels.`, img: hero, data: `p/${f}` });
+}
+writeFileSync("dist/live.html", tpl.replace("<!--meta-->", '<meta name="robots" content="noindex" />')); // /live/* is served from this too, see public/_redirects
+const icon = readFileSync("public/icon.svg", "utf8"), full = icon.replace('rx="15"', ""), size = (svg, w) => new Resvg(svg, { fitTo: { mode: "width", value: w } }).render().asPng();
+writeFileSync("dist/apple-touch-icon.png", size(full, 180)); writeFileSync("dist/icon-192.png", size(full, 192)); writeFileSync("dist/icon-512.png", size(full, 512));
+writeFileSync("dist/site.webmanifest", JSON.stringify({ name: BRAND, short_name: BRAND, start_url: "/", display: "standalone", background_color: "#050807", theme_color: "#050807", icons: [192, 512].map((w) => ({ src: `/icon-${w}.png`, sizes: `${w}x${w}`, type: "image/png", purpose: "any" })) }));
 writeFileSync("dist/404.html", tpl.replace("<!--meta-->", '<meta name="robots" content="noindex" />'));
+writeFileSync("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((u) => `<url><loc>${u}</loc></url>`).join("")}</urlset>`);
 console.log(`${pages.length} pages, ${ix.matches.length + ix.fixtures.length} share images for ${SITE}`);
