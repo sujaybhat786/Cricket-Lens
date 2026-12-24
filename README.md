@@ -33,7 +33,7 @@ The whole site shares one poller (`LiveScores` in `server/worker.mjs`), so calls
 
 Cloudflare Workers, set up by `wrangler.jsonc`. Build command `npm run build`, deploy command `npx wrangler deploy`. Pages are static files, which Cloudflare serves free and without a limit. Only `/api/live` runs code: the free plan covers 100,000 of those requests a day, and the paid plan is $5 a month.
 
-The public address is `homepage` in `package.json` (or the `SITE_URL` variable). Shared links, share images and the sitemap use it. After each deploy, `npm run smoke` checks the real site.
+The public address is `homepage` in `package.json` (or the `SITE_URL` variable). Shared links, share images and the sitemap use it. After each deploy, `npm run smoke` checks the real site. Visits are counted by Cloudflare Web Analytics (dashboard, Web analytics), which Cloudflare adds to the pages itself; the security rules in `public/_headers` allow it and the About page tells visitors.
 
 ## Where things are
 

@@ -12,7 +12,7 @@ const heads = await Promise.all(P.map(async (p) => {
 }));
 ok(heads[P.indexOf(`/match/${m.id}`)]?.includes(m.teams[0].n), "the match page has the wrong title for shared links");
 const h = await get("/"), js = h.t.match(/\/assets\/[^"]+\.js/)?.[0], a = await get(js), d = await get("/d/index.json"), live = JSON.parse(d.t);
-ok(/default-src 'self'/.test(h.r.headers.get("content-security-policy") ?? ""), "security headers are missing"); ok(/immutable/.test(a.r.headers.get("cache-control") ?? ""), "scripts are not cached"); ok(/max-age=300/.test(d.r.headers.get("cache-control") ?? ""), "data cache rule is missing");
+ok(/default-src 'self'.*static\.cloudflareinsights\.com/.test(h.r.headers.get("content-security-policy") ?? ""), "security headers are missing, or block the visitor counter"); ok(/immutable/.test(a.r.headers.get("cache-control") ?? ""), "scripts are not cached"); ok(/max-age=300/.test(d.r.headers.get("cache-control") ?? ""), "data cache rule is missing");
 ok(live.built === ix.built, `data on the site is from ${live.built}, here it is ${ix.built}`);
 for (const p of ["/match/nope", "/nope"]) { const { r } = await get(p); ok(r.status === 404, `${p} should be a 404, is ${r.status}`); }
 { const { r, t } = await get("/live/any"); ok(r.status === 200 && new URL(r.url).pathname === "/live/any" && t.includes("/assets/"), "live match pages do not open"); }
