@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
 import { A, go, usePath } from "./router";
 import { useData, type Index } from "./data";
 import { Failed, Loading } from "./ui";
@@ -10,6 +10,12 @@ import "./theme.css";
 const Matches = lazy(() => import("./pages/Matches")), MatchPage = lazy(() => import("./pages/MatchPage")), PreviewPage = lazy(() => import("./pages/PreviewPage")), PlayerPage = lazy(() => import("./pages/PlayerPage")), About = lazy(() => import("./pages/About"));
 const LiveList = lazy(() => import("./pages/Live").then((m) => ({ default: m.LiveList }))), LivePage = lazy(() => import("./pages/Live").then((m) => ({ default: m.LivePage })));
 
+/** A page that fails says so, with the menu still there, rather than leaving a blank screen. Moving to another page clears it. */
+class Guard extends Component<{ children: ReactNode }, { broke: boolean }> {
+  state = { broke: false };
+  static getDerivedStateFromError() { return { broke: true }; }
+  render() { return this.state.broke ? <Failed error="broke" retry={() => location.reload()} what="page" /> : this.props.children; }
+}
 /** /labs opens the newest match in the Match Lab. */
 function Latest() {
   const { data, error, retry } = useData<Index>("index.json");
@@ -23,7 +29,7 @@ export default function App() {
   return (
     <div className="site">
       <header className="bar"><div className="wrap"><A to="/" className="mark d" aria-label={`${BRAND} home`}>{BRAND}</A><nav aria-label="Main">{LIVE && <A to="/live" aria-current={cur("live")}>Live</A>}<A to="/labs" aria-current={cur("labs")}>Match Lab</A><A to="/matches" aria-current={cur("matches")}>Matches</A><A to="/about" aria-current={cur("about")}>About</A></nav></div></header>
-      <main><Suspense fallback={<Loading />}>{page}</Suspense></main>
+      <main><Guard key={`${a}/${b}`}><Suspense fallback={<Loading />}>{page}</Suspense></Guard></main>
       <footer className="foot"><div className="wrap"><b style={{ color: "var(--act)" }}>{BRAND}</b><p>Ball-by-ball data from <a href="https://cricsheet.org">Cricsheet</a>. This dataset is made available under the Open Data Commons Attribution License: <a href="http://opendatacommons.org/licenses/by/1.0/">http://opendatacommons.org/licenses/by/1.0/</a>. Win probability is our estimate, and wagon wheels and pitch maps are modelled. <A to="/about">How it works</A>. An independent fan project, not connected to any board, league or team.</p></div></footer>
     </div>
   );
