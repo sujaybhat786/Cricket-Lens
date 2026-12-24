@@ -1,4 +1,4 @@
-# Gully Labs
+# Silly Point
 
 Watch any match back, ball by ball. Match Lab, scorecards, Player Lab, Team Lab and match previews for international cricket and the IPL, built on [Cricsheet](https://cricsheet.org) data.
 

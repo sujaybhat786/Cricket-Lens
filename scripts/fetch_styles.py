@@ -9,7 +9,7 @@ import csv, json, os, pickle, re, subprocess, sys, time
 from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "data", "styles.json")
-UA = "GullyLabsBuild/1.0 (static cricket statistics site build script)"
+UA = "SillyPointBuild/1.0 (static cricket statistics site build script)"
 
 
 def api(url, data):
