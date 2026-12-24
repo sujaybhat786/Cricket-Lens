@@ -42,7 +42,7 @@ export function KeyMomentsReel({ moments, onJump, activeIdx }: {
                     {m.wpFrom != null && m.wpTo != null ? `win probability ${Math.round(m.wpFrom * 100)}% to ${Math.round(m.wpTo * 100)}%` : m.score}
                   </div>
                   <div style={{ color: "var(--gold)", fontSize: 12, marginTop: 3 }}>
-                    click to move the replay to this ball
+                    pick it to move the replay to this ball
                   </div>
                 </div>
               ))

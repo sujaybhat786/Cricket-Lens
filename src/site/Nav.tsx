@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { A, usePath } from "./router";
 import { BRAND } from "./brand";
 import { Logo } from "./Logo";
+import { useLive } from "./live";
 
 const I = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
 const ICON: Record<string, ReactNode> = {
@@ -17,7 +18,7 @@ const place = (path: string) => { const a = path.split("/")[1] ?? ""; return !a 
 const MAIN = [["home", "/", "Home"], ["matches", "/matches", "Matches"], ["lab", "/labs", "Match Lab"], ["player", "/players", "Player Lab"], ["team", "/teams", "Team Lab"]] as const;
 const MENU: [string, [string, string, string][]][] = [
   ["Matches", [["/live", "Live scores", "Every international being played"], ["/schedule", "Schedule", "What's coming up"], ["/matches", "Results", "Scorecards and replays"], ["/series", "Series", "Every tour we cover"]]],
-  ["Labs", [["/labs", "Match Lab", "The latest match, ball by ball"], ["/players", "Player Lab", "Any player's strengths"], ["/teams", "Team Lab", "Compare two sides"]]],
+  ["Labs", [["/labs", "Match Lab", "Any match, ball by ball"], ["/players", "Player Lab", "Any player's strengths"], ["/teams", "Team Lab", "Compare two sides"]]],
   ["More", [["/stats", "Stats", "Most runs, wickets and sixes"], ["/about", "About", "Sources and method"]]],
 ];
 
@@ -32,8 +33,8 @@ function Menu({ box }: { box: React.RefObject<HTMLDialogElement | null> }) {
 
 /** The bar on top, the bar at the bottom on phones, and the menu both of them open. */
 export function Nav() {
-  const at = place(usePath()), box = useRef<HTMLDialogElement>(null), open = () => box.current?.showModal();
+  const at = place(usePath()), live = useLive(240).now.length, box = useRef<HTMLDialogElement>(null), open = () => box.current?.showModal();
   const links = MAIN.map(([k, to, l]) => <A key={k} to={to} aria-current={at === k ? "page" : undefined}>{ICON[k]}<span>{l}</span></A>), menu = <button onClick={open} aria-haspopup="dialog">{ICON.menu}<span>Menu</span></button>;
-  return <><header className="bar"><div className="wrap"><A to="/" className="mark" aria-label={`${BRAND} home`}><Logo /></A><nav aria-label="Main">{links}{menu}</nav><A to="/live" className="golive"><i />Live</A></div></header>
+  return <><header className="bar"><div className="wrap"><A to="/" className="mark" aria-label={`${BRAND} home`}><Logo /></A><nav aria-label="Main">{links}{menu}</nav><A to="/live" className={`golive ${live ? "on" : ""}`} aria-label={live ? `Live scores, ${live} on now` : "Live scores"}><i />{live > 1 ? `${live} live` : "Live"}</A></div></header>
     <nav className="dock" aria-label="Main, bottom">{links}{menu}</nav><Menu box={box} /></>;
 }

@@ -120,7 +120,7 @@ export function MomentumChart({ balls, target, targetBalls, label }: {
         return <text key={o} x={xs(idx)} y={H - 6} fontSize={11.5} fill="var(--ink-3)" fontFamily="var(--font-mono)" textAnchor="middle">{o}</text>;
       })}
       <text x={M.l} y={M.t - 2} fontSize={11} fill="var(--ink-3)" fontFamily="var(--font-mono)">
-        Above the line, scoring ahead. Below it, pressure building.
+        Above the line: ahead of the rate
       </text>
     </svg></div>
   );
@@ -274,7 +274,7 @@ export function AccelCurve({ own, ghost, ownName, ghostName, compAvg }: {
 export function InningsStrip({ innings }: { innings: { m: string; date: string; opp: string; runs: number; balls: number; out: boolean; prog: number[] }[] }) {
   const { show, hide } = useTip();
   return (
-    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+    <div className="sparks">
       {innings.slice(0, 24).map((inn, i) => {
         const W = 86, H = 44;
         let cum = 0;

@@ -4,18 +4,19 @@ import { Failed, Loading } from "../ui";
 import { A } from "../router";
 import { useTitle } from "../title";
 import { Mini } from "../match/Flag";
-import { FixtureCard, Leaders, phase, useNow, Views } from "./parts";
+import { isFixture, useLive } from "../live";
+import { FixtureCard, Leaders, LiveCard, phase, useNow, Views } from "./parts";
 
 const useIx = () => useData<Index>("index.json");
 export const soonest = (F: Fixture[], now: number) => F.filter((f) => !f.result && phase(f, now) !== "over").sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date));
 
 /** Fixtures under the day they start on, in the visitor's own time zone. */
 export function Schedule() {
-  useTitle("Schedule"); const { data: ix, error, retry } = useIx(), now = useNow();
+  useTitle("Schedule"); const { data: ix, error, retry } = useIx(), now = useNow(), L = useLive(60);
   if (error) return <Failed error={error} retry={retry} what="page" />; if (!ix) return <Loading />;
   const days = new Map<string, Fixture[]>(); for (const f of soonest(ix.fixtures, now)) { const k = new Date(f.start ?? f.date + "T12:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }); days.set(k, [...(days.get(k) ?? []), f]); }
   return <div className="wrap page"><h1 className="d h1">Schedule</h1><Views at="/schedule" />
-    {days.size ? [...days].map(([d, F]) => <section key={d} className="dayrow"><h2>{d}</h2><div className="cards">{F.map((f) => <FixtureCard key={f.id} f={f} now={now} />)}</div></section>) : <p className="note">No fixtures are listed right now.</p>}</div>;
+    {days.size ? [...days].map(([d, F]) => <section key={d} className="dayrow"><h2>{d}</h2><div className="cards">{F.map((f) => { const m = L.now.find((x) => isFixture(x, f)); return m ? <LiveCard key={f.id} m={m} ix={ix} /> : <FixtureCard key={f.id} f={f} now={now} />; })}</div></section>) : <p className="note">No fixtures are listed right now.</p>}</div>;
 }
 export function SeriesList() {
   useTitle("Series"); const { data: ix, error, retry } = useIx();

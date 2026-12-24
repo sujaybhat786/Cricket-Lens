@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { day, dayYear, useData, type Preview } from "../data";
 import { A } from "../router";
 import { Face, Failed, Loading } from "../ui";
-import { Board, Tug } from "../match/Hero";
+import { Tug } from "../match/Hero";
+import { FixtureBoard } from "../match/Boards";
+import { LiveFull } from "../match/LiveWindow";
 import { Mini } from "../match/Flag";
 import { fmtOf, type Fmt } from "../../data/format";
 import type { TeamBook } from "../../data/types";
 import { Lab } from "../../labs/Lab";
-import { Stage } from "../../labs/Stage";
-import { BattleCard, GroundTiles, LiveReport } from "../../labs/Reports";
+import { BattleCard, GroundTiles } from "../../labs/Reports";
 import { Desk, Heat, type Pair } from "../../labs/Desk";
 import { describe } from "../../labs/PlayerLab";
 import { PhaseBars } from "../../labs/TeamLab";
@@ -16,8 +17,8 @@ import { rate, teamRadar } from "../../labs/skills";
 import { Panel } from "../../components/Panel";
 import { ParBand, Totals } from "../../viz/Ground";
 import { Radar } from "../../viz/SmallCharts";
-import { isFixture, useLive, type LiveMatch } from "../live";
-import { local, phase, useNow } from "./parts";
+import { isFixture, useLive } from "../live";
+import { phase } from "./parts";
 import { useTitle } from "../title";
 
 export default function PreviewPage({ id }: { id: string }) {
@@ -25,16 +26,6 @@ export default function PreviewPage({ id }: { id: string }) {
   useTitle(f && `${f.teams[0].n} v ${f.teams[1].n}, ${f.no}: ${f.result ?? "preview"}`);
   if (error) return <Failed error={error} retry={retry} what="fixture" />;
   return f ? <Body f={f} /> : <Loading what="Building the preview" />;
-}
-
-function Clock({ ms }: { ms: number }) {
-  const s = Math.max(0, Math.floor(ms / 1000)), P: [number, string][] = [[Math.floor(s / 86400), "days"], [Math.floor(s / 3600) % 24, "hours"], [Math.floor(s / 60) % 60, "mins"], [s % 60, "secs"]];
-  return <div className="clock" role="timer" aria-label={`Starts in ${P.slice(0, 3).map(([v, l]) => `${v} ${l}`).join(", ")}`}>{P.map(([v, l]) => <span key={l} aria-hidden="true"><b className="d">{String(v).padStart(2, "0")}</b><small>{l}</small></span>)}</div>;
-}
-function Top({ f, live }: { f: Preview; live?: LiveMatch }) {
-  const now = useNow(), p = phase(f, now), [a, b] = f.teams, S = (t: 0 | 1) => live?.sc.filter((x) => live.teams[x.t].c === f.teams[t].c).map((x) => `${x.r}/${x.w}`).join(" & ") || f.scores?.[t];
-  return <Board tall codes={[a.c, b.c]} top={[<><b>{f.event}</b><small>{f.no}</small></>, <><b className="hide-s">{f.venue}</b><small>{f.city}</small></>]} left={<><span className="code d xl">{a.c}</span>{S(0) && <span className="past d">{S(0)}</span>}</>} right={<><span className="code d xl">{b.c}</span>{S(1) && <span className="past d">{S(1)}</span>}</>}
-    foot={<div className="board-foot"><div className="wrap">{live ? <p className="res d">{live.status}</p> : p === "soon" && f.start ? <Clock ms={Date.parse(f.start) - now} /> : <p className="res d">{p === "result" ? f.result : p === "on" ? "Being played now" : p === "soon" ? dayYear(f.date) : "Finished"}</p>}<p className="mute">{p === "soon" ? `${day(f.start ?? f.date)}, ${local(f)}${f.start ? " your time" : ""}` : p === "result" ? `Player of the match: ${f.pom}` : live ? "Live" : "Ball-by-ball records usually arrive a day or two after the match."}</p></div></div>} />;
 }
 
 function wire(f: Preview, fmt: Fmt, book?: TeamBook) {
@@ -49,17 +40,17 @@ function wire(f: Preview, fmt: Fmt, book?: TeamBook) {
 }
 
 function Body({ f }: { f: Preview }) {
-  const fmt = fmtOf(f.type), [a, b] = f.teams, book = useData<TeamBook>(`t/${f.b}.json`).data, L = useLive(), live = L.now.find((m) => isFixture(m, f));
-  const first = f.battles[0], [pair, setPair] = useState<Pair>(() => first ? { x: first.x.i, y: first.y.i } : { x: [...f.squad[a.c]].sort((p, q) => q.s[0] - p.s[0])[0]?.i ?? "", y: [...f.squad[b.c]].sort((p, q) => q.s[2] - p.s[2])[0]?.i ?? "" }), [edge, setEdge] = useState<"all" | "bat" | "ball">("all"), W = useMemo(() => wire(f, fmt, book), [f, fmt, book]);
+  const fmt = fmtOf(f.type), [a, b] = f.teams, book = useData<TeamBook>(`t/${f.b}.json`).data, L = useLive(45), live = L.now.find((m) => isFixture(m, f));
+  const first = f.battles[0], [pair, setPair] = useState<Pair>(() => first ? { x: first.x.i, y: first.y.i } : { x: [...f.squad[a.c]].sort((p, q) => q.s[0] - p.s[0])[0]?.i ?? "", y: [...f.squad[b.c]].sort((p, q) => q.s[2] - p.s[2])[0]?.i ?? "" }), [edge, setEdge] = useState<"all" | "bat" | "ball">("all"), [more, setMore] = useState(false), W = useMemo(() => wire(f, fmt, book), [f, fmt, book]);
   const H = f.h2h, dec = H.w[0] + H.w[1], T = f.teams.map((t) => book?.teams.find((x) => x.c === t.c)), battles = f.battles.filter((x) => edge === "all" || (edge === "bat" ? !x.o || x.b / x.o > fmt.bat.resist[1] : x.o >= 2)), pick = (p: Pair) => { setPair(p); document.getElementById("desk")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   useEffect(() => { document.documentElement.scrollTop = 0; }, []);
-  return <><h1 className="sr">{a.n} v {b.n}, {f.no}, {f.venue}, {f.city}</h1><Top f={f} live={live} />
-    <Lab f={fmt} k={f.id}><div className="wrap wider" style={{ paddingTop: 22 }}>
-      <Stage title={live ? "Live score" : f.result ? "The result" : "What to know first"} open={live ? 260 : 420}>{() => live ? <LiveReport L={live} at={L.at} bad={L.bad} /> : <>{f.result && <p className="scout-note" style={{ marginBottom: 14 }}>{f.result}. {a.c} {f.scores?.[0]}, {b.c} {f.scores?.[1]}. The full replay and Match Lab appear once the ball-by-ball record is published, usually within a few days. Everything below is from before the match.</p>}<div className="wire">{W.map(([n, t]) => <div key={t}><b>{n}</b><p>{t}</p></div>)}</div></>}</Stage>
+  return <><h1 className="sr">{a.n} v {b.n}, {f.no}, {f.venue}, {f.city}</h1>{live ? <LiveFull m={live} f={f} at={L.at} bad={L.bad} /> : <FixtureBoard f={f} pom={f.pom} />}{L.wait && phase(f, Date.now()) === "on" ? <Loading what="Getting the score" /> : null}
+    <Lab f={fmt} k={f.id}><div className="wrap wider" hidden={L.wait && phase(f, Date.now()) === "on"} style={{ paddingTop: 22 }}>
+      <section className="facts">{live && <h2 className="d h2">Before the match</h2>}{f.result && <p className="scout-note" style={{ marginBottom: 14 }}>{f.result}. {a.c} {f.scores?.[0]}, {b.c} {f.scores?.[1]}. The full replay and Match Lab appear once the ball-by-ball record is published, usually within a few days. Everything below is from before the match.</p>}<div className="wire">{W.map(([n, t]) => <div key={t}><b>{n}</b><p>{t}</p></div>)}</div></section>
       <div className="grid grid-2">
         <Panel title="Head to head" tier="RECORDED" n={H.n} nUnit={H.n === 1 ? "match" : "matches"} sub={H.n ? `${f.type}s since ${H.since}${H.n - dec ? `. ${H.n - dec} had no winner` : ""}.` : undefined}>{dec > 0 ? <Tug a={(100 * H.w[0]) / dec} codes={[a.c, b.c]} vals={[`${H.w[0]}`, `${H.w[1]}`]} label="Wins" /> : <p className="scout-note">No earlier {f.type}s between them in our records.</p>}<h4 className="mini" style={{ marginTop: 20 }}>Last meetings</h4>{H.last.map((x) => <p key={x.date + x.res} className="ln">{x.id ? <A to={`/match/${x.id}`} style={{ textDecoration: "underline" }}>{x.res}</A> : x.res}<span>{x.city}, {dayYear(x.date)}</span></p>)}</Panel>
         <Panel title="Form" tier="RECORDED" sub="The last five, oldest first.">{f.teams.map((t) => <div key={t.c} className="formrow"><b><Mini c={t.c} />{t.n}</b>{f.form[t.c].map(([mid, r, o, d, res]) => { const e = <><b>{r === "W" ? "Won" : r === "L" ? "Lost" : r === "D" ? "Drew" : "No result"}</b>v {o}<small>{res}</small></>; return mid ? <A key={d} className={`fm ${r}`} to={`/match/${mid}`}>{e}</A> : <span key={d} className={`fm ${r}`}>{e}</span>; })}</div>)}</Panel>
-        <Panel title="Battles inside the match" tier="RECORDED" wide sub={`Every ball between them in our ${f.type === "T20I" ? "T20 international and IPL" : f.type} records, oldest first. ${f.announced ? "From the announced squads." : "Based on each side's last XI, so teams may change."}`}><div className="chip-row" style={{ marginBottom: 14 }}>{([["all", "All"], ["bat", "Batter on top"], ["ball", "Bowler on top"]] as const).map(([k, l]) => <button key={k} className={`chip ${edge === k ? "active" : ""}`} aria-pressed={edge === k} onClick={() => setEdge(k)}>{l}</button>)}</div>{battles.length ? <div className="battles">{battles.map((x) => <div key={x.x.i + x.y.i}><BattleCard b={x} par={fmt.par} seq /><button className="chip" style={{ marginTop: 8 }} onClick={() => pick({ x: x.x.i, y: x.y.i })}>Open in the scouting desk</button></div>)}</div> : <p className="scout-note">{f.battles.length ? "None fit that filter." : "None of these players have faced each other often enough to compare."}</p>}</Panel>
+        <Panel title="Battles inside the match" tier="RECORDED" wide sub={`Every ball between them in our ${f.type === "T20I" ? "T20 international and IPL" : f.type} records, oldest first. ${f.announced ? "From the announced squads." : "Based on each side's last XI, so teams may change."}`}><div className="chip-row" style={{ marginBottom: 14 }}>{([["all", "All"], ["bat", "Batter on top"], ["ball", "Bowler on top"]] as const).map(([k, l]) => <button key={k} className={`chip ${edge === k ? "active" : ""}`} aria-pressed={edge === k} onClick={() => setEdge(k)}>{l}</button>)}</div>{battles.length ? <div className="battles">{battles.slice(0, more ? 99 : 6).map((x) => <div key={x.x.i + x.y.i}><BattleCard b={x} par={fmt.par} seq /><button className="chip" style={{ marginTop: 8 }} onClick={() => pick({ x: x.x.i, y: x.y.i })}>Open in the scouting desk</button></div>)}{battles.length > 6 && <button className="btn q" onClick={() => setMore(!more)}>{more ? "Show fewer" : `Show all ${battles.length} battles`}</button>}</div> : <p className="scout-note">{f.battles.length ? "None fit that filter." : "None of these players have faced each other often enough to compare."}</p>}</Panel>
         <Panel title="Matchup grid" tier="RECORDED" wide sub={`Runs and balls. Green is faster than ${fmt.par} per 100 balls, red is slower, and pale squares are small samples. A red ring means a dismissal. Pick a square to scout it.`}><div className="grid grid-2">{([0, 1] as const).map((s) => <div key={s}><h4 className="mini">{f.teams[s].n} batting</h4><Heat f={f} side={s} pair={pair} pick={pick} fmt={fmt} /></div>)}</div></Panel>
         <div id="desk" style={{ gridColumn: "1 / -1", scrollMarginTop: 76 }}><Desk f={f} fmt={fmt} pair={pair} pick={setPair} /></div>
         {T[0] && T[1] && book && <><Panel title="Shape against shape" tier="DERIVED" sub={`${a.n} in green, ${b.n} in purple. From ${T[0].m.length} and ${T[1].m.length} matches since ${dayYear(book.since)}.`}><Radar axes={teamRadar(T[0], book, fmt)} ghost={teamRadar(T[1], book, fmt)} name={a.n} ghostName={b.n} /></Panel><Panel title="Phase by phase" tier="DERIVED" sub="Runs an over with the bat, and conceded with the ball."><div className="grid grid-2">{[T[0], T[1]].map((t) => <div key={t!.c}><h4 className="mini">{t!.n}</h4><PhaseBars t={t!} b={book} f={fmt} /></div>)}</div></Panel></>}

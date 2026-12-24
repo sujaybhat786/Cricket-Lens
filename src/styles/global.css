@@ -110,7 +110,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
   font-size: 11px;
   letter-spacing: 0.06em;
   padding: 6px 13px;
-  border-radius: 999px;
+  border-radius: 3px;
   border: 1px solid var(--line-strong);
   color: var(--ink-2);
   background: transparent;
@@ -168,7 +168,7 @@ select.select:focus, input.input:focus { border-color: var(--accent-dim); }
   z-index: 90;
   background: rgb(4 9 7 / .97);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 3px;
   padding: 10px 13px;
   font-size: 12px;
   max-width: 300px;
@@ -237,7 +237,7 @@ select.select:focus, input.input:focus { border-color: var(--accent-dim); }
   background: rgba(255, 197, 61, 0.1);
   border: 1px solid rgba(255, 197, 61, 0.5);
   color: var(--gold);
-  padding: 5px 12px; border-radius: 999px;
+  padding: 5px 12px; border-radius: 3px;
 }
 .xf-chip button { color: var(--gold); font-size: 13px; line-height: 1; }
 
@@ -332,7 +332,7 @@ h3.mini, h4.mini { font-size: 15px; margin-bottom: 10px !important; } .hint, .fi
 }
 
 /* the draggable report */
-.stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 20px; outline: none; }
+.stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; margin-bottom: 20px; outline: none; }
 .stage header { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; padding: 16px 22px 12px; } .stage header h2 { font-size: clamp(20px, 2.4vw, 30px); font-weight: 800; margin-right: auto; }
 .stage-body { overflow: hidden; padding: 4px 22px 14px; transition: max-height .35s cubic-bezier(.2, .8, .2, 1); } .stage.drag .stage-body { transition: none; } .stage-body.cut { mask: linear-gradient(#000 calc(100% - 70px), transparent); }
 .stage.full { position: fixed; inset: 0; z-index: 95; border-radius: 0; margin: 0; display: flex; flex-direction: column; border: 0; } .stage.full .stage-body { overflow-y: auto; flex: 1; padding-bottom: 40px; } .stage.full .stage-body > div { max-width: 1400px; margin: auto; }
@@ -347,7 +347,7 @@ h3.mini, h4.mini { font-size: 15px; margin-bottom: 10px !important; } .hint, .fi
 .stat-big small { font-size: .55em; color: var(--ink-3); }
 
 /* battles */
-.battle { background: var(--bg-deep); border: 1px solid var(--line); border-left: 3px solid var(--ink-3); border-radius: 10px; padding: 13px 15px; } .battle.batter { border-left-color: var(--accent); } .battle.bowler { border-left-color: var(--wicket); } .battle .bh { font-size: 16px; } .battle .bh span { color: var(--ink-3); } .battle > .mono { font-size: 12.5px; color: var(--ink-3); }
+.battle { background: var(--bg-deep); border: 1px solid var(--line); border-left: 3px solid var(--ink-3); border-radius: 3px; padding: 13px 15px; } .battle.batter { border-left-color: var(--accent); } .battle.bowler { border-left-color: var(--wicket); } .battle .bh { font-size: 16px; } .battle .bh span { color: var(--ink-3); } .battle > .mono { font-size: 12.5px; color: var(--ink-3); }
 .battle .bn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px !important; color: var(--ink-3); font-size: 13.5px; } .battle .bn b { color: var(--ink); font-size: 27px; } .battle .bn b + b, .battle .bn b:not(:first-child) { margin-left: 12px; } .battle .bn b.w { color: var(--wicket); }
 .beads { display: flex; flex-wrap: wrap; gap: 3px; margin: 9px 0; } .beads i { width: 15px; height: 15px; border-radius: 4px; background: #22302a; font: 500 10.5px/15px var(--font-mono); text-align: center; color: var(--ink); } .beads .o { width: 7px; height: 7px; margin: 4px 0; background: #26332d; } .beads .f { background: var(--blue); color: #02101f; } .beads .x { background: var(--accent); color: #03150c; } .beads .k { background: var(--wicket); color: #200208; }
 }

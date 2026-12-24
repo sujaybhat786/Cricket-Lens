@@ -14,10 +14,13 @@ export function MatchupMatrix({ balls, title }: { balls: Delivery[]; title?: str
 
   const { batters, bowlers, cells } = useMemo(() => matchupMatrix(balls), [balls]);
 
+  // Surnames on a phone, so more bowlers fit. An initial where two share one, the whole name where that is not enough.
+  const slim = innerWidth < 700, tag = (n: string, L: string[]) => { if (!slim) return n; const s = n.split(" ").pop()!; const same = L.filter((x) => x.split(" ").pop() === s); return same.length < 2 ? s : same.filter((x) => x[0] === n[0]).length < 2 ? `${n[0]} ${s}` : n; };
+
   if (!batters.length) return <div style={{ color: "var(--ink-3)", padding: 20 }}>No balls match the current filters.</div>;
 
   return (
-    <div style={{ overflowX: "auto" }}>
+    <div className="xs">
       {title && <h4 className="mini">{title}</h4>}
       <table style={{ borderCollapse: "separate", borderSpacing: 3 }}>
         <thead>
@@ -30,7 +33,7 @@ export function MatchupMatrix({ balls, title }: { balls: Delivery[]; title?: str
                   transform: "rotate(180deg)", margin: "0 auto", letterSpacing: "0.05em", maxHeight: 88,
                   overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                 }}>
-                  {b}
+                  {tag(b, bowlers)}
                 </div>
               </th>
             ))}
@@ -40,22 +43,22 @@ export function MatchupMatrix({ balls, title }: { balls: Delivery[]; title?: str
           {batters.map((bat) => (
             <tr key={bat}>
               <td className="mono" style={{
-                fontSize: 12, color: "var(--ink-2)", paddingRight: 8, whiteSpace: "nowrap",
+                fontSize: 12, color: "var(--ink-2)", paddingRight: 8, whiteSpace: "nowrap", position: "sticky", left: 0, zIndex: 1, background: "var(--panel-solid)",
                 maxWidth: 130, overflow: "hidden", textOverflow: "ellipsis",
               }}>
-                {bat}
+                {tag(bat, batters)}
               </td>
               {bowlers.map((bwl) => {
                 const c = cells.get(`${bat}|${bwl}`);
                 if (!c || !c.balls)
-                  return <td key={bwl} style={{ width: 44, height: 36, background: "rgba(148,170,200,0.03)", borderRadius: 6 }} />;
+                  return <td key={bwl} style={{ width: slim ? 38 : 44, height: 36, background: "rgba(148,170,200,0.03)", borderRadius: 6 }} />;
                 const rel = c.sr != null ? Math.max(-1, Math.min(1, (c.sr - expectedSR) / expectedSR)) : 0;
                 const active = filters.batter === bat && filters.bowler === bwl;
                 return (
                   <td
                     key={bwl}
                     style={{
-                      width: 44, height: 36, borderRadius: 6, textAlign: "center", cursor: "pointer",
+                      width: slim ? 38 : 44, height: 36, borderRadius: 6, textAlign: "center", cursor: "pointer",
                       background: `${diverge(rel)}${c.outs ? "" : ""}`,
                       opacity: 0.28 + 0.6 * Math.min(1, c.balls / 15),
                       outline: active ? "2px solid var(--gold)" : c.outs ? "1.5px solid #ff4d6d" : "none",
@@ -69,7 +72,7 @@ export function MatchupMatrix({ balls, title }: { balls: Delivery[]; title?: str
                           <div className="tt-head">{bat} vs {bwl}</div>
                           {c.runs} off {c.balls} (SR {c.sr}){c.outs ? ` · out ${c.outs}×` : ""}
                           <div style={{ color: "var(--ink-3)", marginTop: 3, fontSize: 12 }}>
-                            click to filter every chart, double-click for the balls
+                            Pick it to narrow every chart. Double-click for the balls.
                           </div>
                         </div>
                       ))

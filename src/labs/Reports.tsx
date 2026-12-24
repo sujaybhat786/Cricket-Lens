@@ -2,12 +2,10 @@ import { useMemo } from "react";
 import type { LabMatch } from "../data/types";
 import { BOWL_TYPE_LABELS } from "../data/types";
 import { aggBatting, aggBowling, oversStr, partnerships } from "../data/analytics";
-import { dayYear, overs, scorecard, score, type Battle, type Ground, type Match, type Pre } from "../site/data";
-import type { LiveMatch } from "../site/live";
+import { dayYear, scorecard, type Battle, type Ground, type Match, type Pre } from "../site/data";
 import { StatTile } from "../components/Shell";
 import { SampleBadge } from "../components/Badge";
 import { A } from "../site/router";
-import { Tug } from "../site/match/Hero";
 import { Skyline } from "../site/match/Skyline";
 import { TEAM } from "../viz/common";
 
@@ -52,10 +50,4 @@ export function PostReport({ m, lab, full, seek, pos }: { m: Match; lab: LabMatc
     <div><h3 className="mini">Side by side</h3><div className="cmp hd"><b style={{ color: TEAM[0] }}>{c[0]}</b><span /><b style={{ color: TEAM[1] }}>{c[1]}</b></div><Row l="Fours" a={R.tot[0].fours} b={R.tot[1].fours} /><Row l="Sixes" a={R.tot[0].sixes} b={R.tot[1].sixes} /><Row l="Dot balls, %" a={R.tot[0].dotPct} b={R.tot[1].dotPct} hi={false} />{R.P.map((p, i) => (p[0].n + p[1].n > 0) && <Row key={i} l={`${lab.fmt.names[i]}, runs an over`} a={p[0].n ? +((p[0].r / p[0].n) * 6).toFixed(2) : null} b={p[1].n ? +((p[1].r / p[1].n) * 6).toFixed(2) : null} />)}<Row l="Extras gained" a={R.tot[0].ex} b={R.tot[1].ex} /></div>
   </div>
   {full && <div className="grid grid-2" style={{ marginTop: 26, gridTemplateColumns: undefined }}><div><h3 className="mini">Round the ground</h3><Skyline m={m} pos={pos} seek={seek} /></div><div><h3 className="mini">Biggest stands</h3>{R.stands.map((s, i) => <p key={i} className="perf"><i style={{ width: `${(s.runs / R.stands[0].runs) * 100}%`, background: TEAM[s.t] }} /><span>{s.pair.join(" and ")}</span><b>{s.runs}{s.unbroken ? "*" : ""}</b><small>({s.balls})</small></p>)}<h3 className="mini" style={{ marginTop: 24 }}>Turning points</h3>{lab.keyMoments.slice(0, 6).map((k) => <button key={k.i} className="ln link" onClick={() => seek(k.i + 1)}>{k.desc}<span>{k.team} {k.score}, {k.ov}.{k.b}</span></button>)}</div></div>}</>;
-}
-
-/** The live score, in the slot the reports use before and after a match. */
-export function LiveReport({ L, at, bad, win }: { L: LiveMatch; at?: string; bad?: boolean; win?: number | null }) {
-  return <><div className="live-top">{L.sc.map((s, i) => <div key={i}><span className="stat-label">{L.teams[s.t].n}</span><b className="d">{score(s.r, s.w)}</b><span className="mono">{overs(s.n)} overs</span></div>)}</div><p className="verdict">{L.status}</p>{win != null && <Tug a={win} codes={[L.teams[0].c, L.teams[1].c]} label="Estimated win chance" />}
-    <p className="panel-sub" style={{ marginTop: 14 }}>Scores from CricketData.org, a little behind play.{at ? ` Updated ${new Date(at).toLocaleTimeString()}.` : ""}{bad ? " The last update failed, so this may be behind." : ""}</p></>;
 }

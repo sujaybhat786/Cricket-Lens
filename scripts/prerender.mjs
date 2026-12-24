@@ -59,13 +59,13 @@ page("/stats", { title: `Most runs, wickets and sixes | ${BRAND}`, desc: "The le
 page("/about", { title: `About ${BRAND}: sources and method`, desc: "Where the numbers come from, how win probability is worked out and tested, and which charts are modelled.", img: hero });
 page("/", { title: `${BRAND}: every match, taken apart ball by ball`, desc: "Every ball of every match, taken apart: wagon wheels, pitch maps, matchups and win probability for India v Sri Lanka, Australia v New Zealand, South Africa v England and more.", data: "index.json", img: hero });
 writeFileSync("dist/robots.txt", `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
-page("/labs", { title: `Match Lab | ${BRAND}`, desc: "The newest match, taken apart ball by ball.", img: `/og/${ix.matches[0].id}.png`, of: `/match/${ix.matches[0].id}` });
+page("/labs", { title: `Match Lab: pick any match | ${BRAND}`, desc: `${ix.matches.length} matches to take apart ball by ball: replays, wagon wheels, pitch maps and who won each battle.`, img: hero });
+page("/live", { title: `Live cricket scores | ${BRAND}`, desc: "The score, run rate, win chance and scorecard of every international being played, updated by itself.", img: hero }); // /live/* is served from this too, see public/_redirects
 const n = (x) => x.toLocaleString("en-GB");
 for (const f of readdirSync("public/d/p")) {
   const p = JSON.parse(readFileSync(`public/d/p/${f}`, "utf8")), F = ["Test", "ODI", "T20I", "IPL"].filter((k) => p.rec[k]), sum = (k) => F.reduce((a, x) => a + p.rec[x][k], 0), bowls = sum("bb") > sum("b") * 1.2;
   page(`/player/${p.i}`, { title: `${p.n}, ${p.team}: record, form and duels | ${BRAND}`, desc: `${p.n} in our ball-by-ball records: ${F.map((k) => (bowls ? `${n(p.rec[k].w)} ${k} wickets` : `${n(p.rec[k].r)} ${k} runs`)).join(", ")}. Recent form and head-to-head duels.`, img: hero, data: `p/${f}` });
 }
-writeFileSync("dist/live.html", tpl.replace("<!--meta-->", '<meta name="robots" content="noindex" />')); // /live/* is served from this too, see public/_redirects
 const icon = readFileSync("public/icon.svg", "utf8"), full = icon.replace('rx="15"', ""), size = (svg, w) => new Resvg(svg, { fitTo: { mode: "width", value: w } }).render().asPng();
 writeFileSync("dist/apple-touch-icon.png", size(full, 180)); writeFileSync("dist/icon-192.png", size(full, 192)); writeFileSync("dist/icon-512.png", size(full, 512));
 writeFileSync("dist/site.webmanifest", JSON.stringify({ name: BRAND, short_name: BRAND, start_url: "/", display: "standalone", background_color: "#050807", theme_color: "#050807", icons: [192, 512].map((w) => ({ src: `/icon-${w}.png`, sizes: `${w}x${w}`, type: "image/png", purpose: "any" })) }));

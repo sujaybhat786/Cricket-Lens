@@ -25,13 +25,18 @@ Cricsheet publishes most matches within a day or two. Fixtures and previews are 
 
 ## Live scores
 
-One endpoint, `currentMatches`, from [CricketData.org](https://cricketdata.org/pricing/). Their terms require a paid plan for commercial use; the smallest (S, 2,000 calls a day) is enough. The key is a Cloudflare secret called `CRICKET_API_KEY` and never reaches the browser or this repo. Without it the site works and says live scores are coming.
+From [CricketData.org](https://cricketdata.org/pricing/): `currentMatches` for the list, and `match_scorecard` for the batting and bowling of matches people are watching. Their terms require a paid plan for commercial use; the smallest (S, 2,000 calls a day) is enough. The key is a Cloudflare secret called `CRICKET_API_KEY` and never reaches the browser or this repo. Without it the site works and says live scores are off.
 
-The whole site shares one poller (`LiveScores` in `server/worker.mjs`), so calls do not grow with visitors. It asks only while someone is watching, at most every 45 seconds during play, and spreads what is left of the day's calls so they never run out. After changing plan, the new limit is picked up at midnight UTC at the latest. It has been tested against sample responses only: check it with the real key before relying on it.
+The whole site shares one poller (`LiveScores` in `server/worker.mjs`), so calls do not grow with visitors. During play it looks about every 30 seconds on a paid plan, and spreads what is left of the day's calls so they never run out.
+
+- **Free plan (100 calls a day):** scores only, refreshed when someone is watching. No scorecards, because each costs ten calls there. Once the calls are spent it looks once an hour.
+- **Paid plan:** switches on by itself within an hour of upgrading. Adds the scorecard, who is at the crease and the list of wickets and milestones, and follows every match even with nobody looking, so the run chart has no gaps.
+
+The run chart and "last 5 overs" come from the scores we have seen, not from ball-by-ball data, which CricketData does not offer. `/api/live` is the list, `/api/live/<id>` one match in full.
 
 ## Hosting
 
-Cloudflare Workers, set up by `wrangler.jsonc`. Build command `npm run build`, deploy command `npx wrangler deploy`. Pages are static files, which Cloudflare serves free and without a limit. Only `/api/live` runs code: the free plan covers 100,000 of those requests a day, and the paid plan is $5 a month.
+Cloudflare Workers, set up by `wrangler.jsonc`. Build command `npm run build`, deploy command `npx wrangler deploy`. Pages are static files, which Cloudflare serves free and without a limit. Only `/api/live` runs code: the free plan covers 100,000 of those requests a day, and the paid plan is $5 a month. A visitor on the live page makes about 200 an hour; if the day's allowance runs out, live scores stop until midnight UTC and the rest of the site carries on.
 
 The public address is `homepage` in `package.json` (or the `SITE_URL` variable). Shared links, share images and the sitemap use it. After each deploy, `npm run smoke` checks the real site. Visits are counted by Cloudflare Web Analytics (dashboard, Web analytics), which Cloudflare adds to the pages itself; the security rules in `public/_headers` allow it and the About page tells visitors.
 

@@ -1,33 +1,34 @@
-import { useEffect, useState } from "react";
-import { get, useData, type Index } from "../data";
-import { isFixture, useLive } from "../live";
-import { probFirst, type Model } from "../winprob";
+import { useState } from "react";
+import { useData, type Fixture, type Index } from "../data";
+import { isFixture, useLive, type LiveMatch } from "../live";
 import { Failed, Loading } from "../ui";
-import { Board } from "../match/Hero";
-import { fmtOf } from "../../data/format";
-import { Lab } from "../../labs/Lab";
-import { Stage } from "../../labs/Stage";
-import { LiveReport } from "../../labs/Reports";
-import { FixtureCard, Head, LiveCard, phase, useNow, Views } from "./parts";
+import { A } from "../router";
+import { FixtureBoard, pulse } from "../match/Boards";
+import { LiveFull } from "../match/LiveWindow";
+import { FixtureCard, Head, LiveCard, phase, replayOf, useNow, Views } from "./parts";
 import { useTitle } from "../title";
 
+const teams = (m: LiveMatch) => `${m.teams[0].n} v ${m.teams[1].n}`;
+const More = ({ m, f, ix }: { m: LiveMatch; f?: Fixture; ix?: Index }) => { const r = m.ended && replayOf(m, ix); return r ? <p className="lw-link"><A className="btn" to={`/match/${r.id}`}>Open it in the Match Lab</A></p> : f ? <p className="lw-link"><A className="btn q" to={`/preview/${f.id}`}>Matchups, form and the ground</A></p> : null; };
+
+/** The live centre: the match being played, in full. With several on, pick one. */
 export function LiveList() {
-  useTitle("Live cricket");
-  const L = useLive(), ix = useData<Index>("index.json"), now = useNow();
-  const on = L.now, fx = ix.data?.fixtures.filter((f) => !f.result && phase(f, now) !== "over") ?? [];
-  return <div className="wrap page"><h1 className="d h1">Live scores</h1><Views at="/live" />
-    {on.length ? <div className="cards">{on.map((m) => <LiveCard key={m.id} m={m} fx={ix.data?.fixtures} />)}</div> : <p className="note">{!L.on ? "Live scores are coming soon. Full replays appear under Matches a day or two after each game." : L.bad && !L.all?.length ? "Live scores aren't loading right now. We'll keep trying." : L.all ? "Nothing is being played right now." : "Checking for live matches."}</p>}
-    <section className="sec"><Head t="Next up" to="/schedule" more="Full schedule" /><div className="cards">{fx.filter((f) => !on.some((m) => isFixture(m, f))).slice(0, 3).map((f) => <FixtureCard key={f.id} f={f} now={now} />)}</div></section></div>;
+  useTitle("Live cricket scores");
+  const L = useLive(45), ix = useData<Index>("index.json").data, now = useNow(), [pick, set] = useState(""), of = (m: LiveMatch) => ix?.fixtures.find((f) => isFixture(m, f)), on = [...L.now].sort((a, b) => Number(!!of(b)) - Number(!!of(a))), m = on.find((x) => x.id === pick) ?? on[0], f = m && of(m);
+  const next = (ix?.fixtures ?? []).filter((x) => phase(x, now) === "soon").sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date)), done = (L.all ?? []).filter((x) => x.ended).sort((a, b) => (b.start ?? "").localeCompare(a.start ?? "")).slice(0, 6), quiet = !m && (L.all || !L.on || L.bad);
+  return <><h1 className="sr">Live scores{m && `: ${teams(m)}, ${m.status}`}</h1><div className="wrap"><Views at="/live" /></div>
+    {on.length > 1 && <div className="wrap"><div className="seg lw-pick" role="group" aria-label="Matches being played">{on.map((x) => <button key={x.id} aria-pressed={x === m} onClick={() => set(x.id)}>{pulse}{x.teams[0].c} v {x.teams[1].c}{x.g === "f" && ", Women"}</button>)}</div></div>}
+    {m ? <LiveFull key={m.id} m={m} f={f} at={L.at} bad={L.bad}><More m={m} f={f} ix={ix} /></LiveFull>
+      : quiet && next[0] ? <A to={`/preview/${next[0].id}`} aria-label={`Preview: ${next[0].teams[0].n} v ${next[0].teams[1].n}`}><FixtureBoard f={next[0]} /></A> : quiet ? null : <Loading what="Checking for live matches" />}
+    <div className="wrap page">{quiet && <p className="note">{!L.on ? "Live scores are switched off on this copy of the site." : L.bad ? "Live scores aren't loading right now. We'll keep trying." : `Nothing is being played right now.${next[0] ? " The next match is above, and its score will appear here when it starts." : ""}`}</p>}
+      {done.length > 0 && <section className="sec"><Head t="Just finished" to="/matches" more="All results" /><div className="cards">{done.map((x) => <LiveCard key={x.id} m={x} ix={ix} />)}</div></section>}
+      {(m || quiet) && next.length > (m ? 0 : 1) && <section className="sec"><Head t="Next up" to="/schedule" more="Full schedule" /><div className="cards">{next.slice(m ? 0 : 1, m ? 3 : 4).map((x) => <FixtureCard key={x.id} f={x} now={now} />)}</div></section>}</div></>;
 }
 
 export function LivePage({ id }: { id: string }) {
-  const L = useLive(), m = L.all?.find((x) => x.id === id), [M, setM] = useState<Record<string, Model>>();
-  useEffect(() => { void get<Record<string, Model>>("wp.json").then(setM, () => {}); }, []);
-  useTitle(m && `Live: ${m.teams[0].n} v ${m.teams[1].n}`);
-  if (!m && (L.bad || L.all)) return <Failed error={L.bad ? "x" : "404"} retry={() => location.reload()} what="live match" />;
+  const L = useLive(45), ix = useData<Index>("index.json").data, m = L.all?.find((x) => x.id === id), f = m && ix?.fixtures.find((x) => isFixture(m, x));
+  useTitle(m && `${teams(m)}: ${m.status}`);
+  if (!m && (L.bad || L.all || !L.on)) return <Failed error={L.bad ? "x" : "404"} retry={() => location.reload()} what="live match" />;
   if (!m) return <Loading what="Getting the score" />;
-  const cur = m.sc.at(-1), first = m.sc[0], cut = /\b(rain|reduced|dls|d\/l|overs (game|match|a side))\b/i.test(m.status) /* the model only knows full-length games */, mod = m.type === "Test" || !m.type || cut ? undefined : M?.[m.type === "IPL" ? "ipl" : `${m.type === "ODI" ? "odi" : "t20i"}_${m.g}`], pf = mod && cur && m.sc.length <= 2 ? probFirst(mod, m.sc.length === 2, cur.n, cur.r, cur.w, first.r + 1) * 100 : null, win = pf == null ? null : first.t ? 100 - pf : pf;
-  const need = mod && m.sc.length === 2 ? first.r + 1 - cur!.r : 0, left = mod && cur ? mod.max - cur.n : 0, side = (t: 0 | 1) => { const S = m.sc.filter((x) => x.t === t), z = S.at(-1); return <div className={cur?.t === t ? "on" : ""}><span className="code d">{m.teams[t].c}</span>{S.length > 1 && <span className="past d">{S.slice(0, -1).map((x) => `${x.r}/${x.w}`).join(" & ")} &</span>}<span className="big d">{z ? <>{z.r}<small>{z.w < 10 ? `/${z.w}` : ""}</small></> : "–"}</span><span className="ovs">{z ? `${Math.floor(z.n / 6)}.${z.n % 6} overs` : "Yet to bat"}</span></div>; };
-  return <><h1 className="sr">{m.teams[0].n} v {m.teams[1].n}, live</h1><Board codes={[m.teams[0].c, m.teams[1].c]} top={[<><b>{m.ev || "International"}</b><small>{m.ended ? "Finished" : <span style={{ color: "var(--wkt)" }}>Live</span>}{(m.no || m.type) && `, ${m.no || m.type}`}{m.g === "f" && ", Women"}</small></>, <><b className="hide-s">{m.venue}</b><small className="hide-l">{m.venue.split(", ").at(-1)}</small></>]} left={side(0)} right={side(1)} foot={<div className="board-foot"><div className="wrap"><p className="res d">{m.status}</p><p className="mute">{need > 0 && left > 0 ? `Need ${need} from ${left}, ${((need / left) * 6).toFixed(1)} an over` : cur?.n ? `${((cur.r / cur.n) * 6).toFixed(2)} an over` : ""}</p></div></div>} />
-    <Lab f={fmtOf(m.type)} k={m.id}><div className="wrap wider" style={{ paddingTop: 22 }}><Stage title="Live score" open={300}>{() => <LiveReport L={m} at={L.at} bad={L.bad} win={win} />}</Stage></div></Lab></>;
+  return <><h1 className="sr">{teams(m)}, {m.status}</h1><LiveFull m={m} f={f} at={L.at} bad={L.bad}><More m={m} f={f} ix={ix} /><p className="lw-link"><A to="/live">All live scores</A></p></LiveFull></>;
 }

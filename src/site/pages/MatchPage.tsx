@@ -37,7 +37,7 @@ function Body({ m, tab }: { m: Match; tab: string }) {
     <MatchHero m={m} s={s} r={r} />
     <Lab f={lab.fmt} k={m.id}><div className="wrap wider">
       <div className="tabbar"><nav aria-label="Match sections">{TABS.map(([k, l]) => <A key={k} keep to={`/match/${m.id}${k ? "/" + k : ""}`} aria-current={tab === k ? "page" : undefined}>{l}</A>)}</nav><button className="chip hide-s" onClick={share}>{copied ? "Link copied" : "Share"}</button></div>
-      {tab === "" && <Picker m={m} tab={tab} />}
+      {tab === "" && <><A to="/labs" className="other">Pick another match</A><Picker m={m} tab={tab} /></>}
       <Suspense fallback={<div style={{ minHeight: "80vh" }}><Loading /></div>}>{tab === "scorecard" ? <Scorecard m={m} lab={lab} r={r} /> : tab === "players" ? <PlayerLab ids={ids} g={m.g} star={m.pom?.[0]?.i} /> : tab === "teams" ? <TeamLab codes={[m.teams[0].c, m.teams[1].c]} bucket={bookOf(m.type, m.g)} /> : <MatchLab m={m} lab={lab} r={r} />}</Suspense>
     </div></Lab>
   </>;
