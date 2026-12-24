@@ -5,8 +5,8 @@ import type { Replay, State } from "./replay";
 
 /** The scoreboard shell every page shares: two flags in the wind, black between them, scores on the black. */
 export function Board({ codes, top, left, right, mid, foot, tall }: { codes: [string, string]; top: [ReactNode, ReactNode]; left: ReactNode; right: ReactNode; mid?: ReactNode; foot?: ReactNode; tall?: boolean }) {
-  return <div className={`board ${tall ? "tall" : ""}`}><Flag code={codes[0]} /><Flag code={codes[1]} flip />
-    <div className="board-in wrap"><div className="board-top"><span>{top[0]}</span><span className="r">{top[1]}</span></div><div className="board-row"><div className="bt">{left}</div><div className="bm">{mid}</div><div className="bt r">{right}</div></div></div>{foot}</div>;
+  return <div className={`board ${tall ? "tall" : ""}`}><div className="board-stage"><Flag code={codes[0]} /><Flag code={codes[1]} flip />
+    <div className="board-in wrap"><div className="board-top"><span>{top[0]}</span><span className="r">{top[1]}</span></div><div className="board-row"><div className="bt">{left}</div><div className="bm">{mid}</div><div className="bt r">{right}</div></div></div></div>{foot}</div>;
 }
 /** Two-way bar: the first side's share in green, the other's in blue. */
 export function Tug({ a, codes, label, vals = [`${Math.round(a)}%`, `${Math.round(100 - a)}%`] }: { a: number; codes: [string, string]; label: string; vals?: [string, string] }) {
