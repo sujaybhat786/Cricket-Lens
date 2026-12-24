@@ -1,7 +1,7 @@
 /** After a deploy: npm run smoke -- https://your-address
  * Checks the live site the way a visitor, a chat app and a search engine see it. */
 import { readFileSync } from "node:fs";
-const S = (process.argv[2] ?? "https://cricastra.netlify.app").replace(/\/$/, ""), ix = JSON.parse(readFileSync("public/d/index.json", "utf8")), bad = [];
+const S = (process.argv[2] ?? JSON.parse(readFileSync("package.json", "utf8")).homepage).replace(/\/$/, ""), ix = JSON.parse(readFileSync("public/d/index.json", "utf8")), bad = [];
 let n = 0; const ok = (t, name) => { n++; if (!t) bad.push(name); };
 const get = async (p, o) => { const r = await fetch(S + p, { signal: AbortSignal.timeout(20000), ...o }); return { r, t: await r.text() }; }, tag = (t, p) => t.match(new RegExp(`property="${p}" content="([^"]*)"`))?.[1];
 const m = ix.matches[0], f = ix.fixtures.find((x) => !x.result) ?? ix.fixtures[0], P = ["/", "/labs", "/matches", "/about", `/series/${m.sid}`, `/match/${m.id}`, `/match/${m.id}/scorecard`, `/match/${m.id}/players`, `/match/${m.id}/teams`, `/preview/${f.id}`, "/player/ba607b88"];
@@ -18,4 +18,4 @@ for (const p of ["/match/nope", "/nope"]) { const { r } = await get(p); ok(r.sta
 { const { r, t } = await get("/live/any"); ok(r.status === 200 && new URL(r.url).pathname === "/live/any" && t.includes("/assets/"), "live match pages do not open"); }
 const sm = await get("/sitemap.xml"); ok(sm.t.includes(`<loc>${S}/match/${m.id}</loc>`), "the sitemap names another address"); ok((await get("/robots.txt")).t.includes(`${S}/sitemap.xml`), "robots.txt names another address");
 const api = await get("/api/live"); let j = {}; try { j = JSON.parse(api.t); } catch { /* reported below */ } ok(typeof j.configured === "boolean", `the live endpoint answers ${api.r.status}`);
-console.log(`${S}: ${n} checks, ${bad.length} problems. Newest match ${live.latest}. Live scores ${j.configured ? "on" : "off"}.`); bad.forEach((b) => console.log("  - " + b)); process.exit(bad.length ? 1 : 0);
+console.log(`${S}: ${n} checks, ${bad.length} problems. Newest match ${live.latest}. Live scores ${j.configured ? (j.bad ? "ON BUT FAILING" : `on, ${j.matches.length} of our matches in the feed`) : "off"}.`); bad.forEach((b) => console.log("  - " + b)); process.exit(bad.length ? 1 : 0);

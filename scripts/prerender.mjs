@@ -6,7 +6,7 @@ import wawoff2 from "wawoff2";
 import { FLAGS, kit } from "../src/site/teams.ts";
 import { BRAND } from "../src/site/brand.ts";
 
-const SITE = (process.env.SITE_URL || process.env.URL || process.env.CF_PAGES_URL?.replace(/\/\/[0-9a-f]{8}\./, "//") || "https://cricastra.netlify.app").replace(/\/$/, "");
+const SITE = (process.env.SITE_URL || process.env.URL || JSON.parse(readFileSync("package.json", "utf8")).homepage).replace(/\/$/, "");
 const J = (p) => JSON.parse(readFileSync(p, "utf8")), ix = J("dist/d/index.json"), fonts = readdirSync("dist/assets").filter((f) => /^(anybody-latin-wdth|archivo-latin-wght)-normal/.test(f)).map((f) => `<link rel="preload" href="/assets/${f}" as="font" type="font/woff2" crossorigin />`).join(""),
   tpl = readFileSync("dist/index.html", "utf8").replace("<!--meta-->", fonts + "<!--meta-->");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

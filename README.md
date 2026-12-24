@@ -17,23 +17,23 @@ Node 22.12 or newer. The built data is in the repo, so nothing else is needed.
 | `npm run check` | Recount every match against its official result, compare the two win-probability implementations, run the live-score tests |
 | `npm run data` | Download the latest matches and rebuild all data (about 2 minutes; Python 3.9+ with numpy and scipy; ffmpeg and cwebp too if you keep the photo step) |
 
-## Adding new matches
+## New matches
 
-Cricsheet publishes most matches within a day or two. Run `npm run data`, then `npm run check`, then commit and push. A fixture turns into a full match page by itself once its data arrives. Fixtures are kept by hand in `data/fixtures.json`. `scripts/build_config.py` sets which matches get a page.
+GitHub does this by itself every day at 23:17 UTC (`.github/workflows/daily.yml`): it fetches Cricsheet, rebuilds, runs every check and publishes only if all of them pass. If one fails, the site stays as it was and GitHub emails the repository owner. To run it now: Actions, Daily data update, Run workflow. By hand: `npm run data -- --no-photos`, `npm run check`, commit, push.
+
+Cricsheet publishes most matches within a day or two. Fixtures and previews are still kept by hand in `data/fixtures.json`; a fixture turns into a full match page once its data arrives. `scripts/build_config.py` sets which matches get a page.
 
 ## Live scores
 
-Off until a key is set. Get a paid key from [CricketData.org](https://cricketdata.org/pricing/) (their terms require a paid plan for commercial use), set `CRICKET_API_KEY` in the host's environment settings, and redeploy. The Live section then appears.
+One endpoint, `currentMatches`, from [CricketData.org](https://cricketdata.org/pricing/). Their terms require a paid plan for commercial use; the smallest (S, 2,000 calls a day) is enough. The key is a Cloudflare secret called `CRICKET_API_KEY` and never reaches the browser or this repo. Without it the site works and says live scores are coming.
 
-The key never reaches the browser. The CDN caches each response for 30 seconds, so upstream calls depend on the clock and not on the number of visitors. The code is tested against sample responses only; check it with a real key before relying on it.
+The whole site shares one poller (`LiveScores` in `server/worker.mjs`), so calls do not grow with visitors. It asks only while someone is watching, at most every 45 seconds during play, and spreads what is left of the day's calls so they never run out. After changing plan, the new limit is picked up at midnight UTC at the latest. It has been tested against sample responses only: check it with the real key before relying on it.
 
 ## Hosting
 
-The site is static files plus one small function. Build command `npm run build`, output folder `dist`, Node 22. It runs on Cloudflare Pages (static traffic is free and unmetered) or Netlify (metered: the free plan pauses the site when its monthly credits run out).
+Cloudflare Workers, set up by `wrangler.jsonc`. Build command `npm run build`, deploy command `npx wrangler deploy`. Pages are static files, which Cloudflare serves free and without a limit. Only `/api/live` runs code: the free plan covers 100,000 of those requests a day, and the paid plan is $5 a month.
 
-Set `SITE_URL` to the public address, for example `https://example.com`, so shared links, share images and the sitemap point to it. Every page is its own HTML file, so no rewrite rules are needed apart from live matches.
-
-After each deploy, run `npm run smoke -- https://your-address`. It checks pages, share images, headers, data and 404s on the real site.
+The public address is `homepage` in `package.json` (or the `SITE_URL` variable). Shared links, share images and the sitemap use it. After each deploy, `npm run smoke` checks the real site.
 
 ## Where things are
 
@@ -45,7 +45,7 @@ scripts/fetch_styles.py     batting hand and bowling type, from Wikipedia
 scripts/lab_data.py         player, team and preview data for the Labs
 scripts/build_site_data.py  everything under public/d
 scripts/prerender.mjs       per-match HTML, share images, sitemap
-server/live-core.mjs        live-score adapter (Netlify and Cloudflare wrappers call it)
+server/                     live scores: worker.mjs answers /api/live, live-core.mjs does the thinking
 src/site/                   the site: pages, scoreboard, scorecard (name in brand.ts)
 src/labs/                   Match Lab, Player Lab, Team Lab, reports and scouting desk
 src/viz/                    the charts
