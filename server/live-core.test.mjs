@@ -35,3 +35,7 @@ test("a fixture the feed lists only once play begins is found within two minutes
   for (; t < go + 1800e3; t += 5000) { if (t >= go) f.m = M; await poll(s, "K", t, f.fetch, [go]); if (s.matches.length) break; }
   assert.ok(t - go <= 120000, `${(t - go) / 60000} min late`);
 });
+test("the match and its series are read from the feed's own name", () => {
+  const m = shape({ ...M, name: "India vs Sri Lanka, 2nd T20I, Sri Lanka tour of India, 2026" }); assert.equal(m.no, "2nd T20I"); assert.equal(m.ev, "Sri Lanka tour of India");
+  assert.equal(shape(M).ev, ""); assert.equal(shape({ ...M, name: undefined }).no, "");
+});

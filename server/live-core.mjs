@@ -21,7 +21,8 @@ export function shape(m) {
   if (names.length < 2 || !names.every((n) => CODE[base(n)])) return null;
   const teams = names.map((n) => ({ n: base(n), c: CODE[base(n)] })), women = names.some((n) => /women/i.test(n));
   const side = (s) => { const l = String(s ?? "").toLowerCase(), at = names.map((n) => l.indexOf(base(n).toLowerCase())); return at[1] >= 0 && (at[0] < 0 || at[1] < at[0]) ? 1 : 0; };
-  return { id: text(m.id, 40), type: /^[A-Z]{2,4}$/.test(teams[0].c) && ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RR", "RCB", "SRH"].includes(teams[0].c) ? "IPL" : kind(m), g: women ? "f" : "m", teams, venue: text(m.venue), status: text(m.status),
+  const [, no = "", ...ev] = String(m.name ?? "").split(/,\s*/); // "India vs Sri Lanka, 2nd T20I, Sri Lanka tour of India, 2026"
+  return { id: text(m.id, 40), no: text(no, 60), ev: text(ev.filter((x) => !/^\d{4}([-/]\d+)?$/.test(x)).join(", "), 90), type: /^[A-Z]{2,4}$/.test(teams[0].c) && ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RR", "RCB", "SRH"].includes(teams[0].c) ? "IPL" : kind(m), g: women ? "f" : "m", teams, venue: text(m.venue), status: text(m.status),
     start: m.dateTimeGMT ? text(m.dateTimeGMT, 19) + "Z" : null, started: m.matchStarted ?? !!m.score?.length, ended: m.matchEnded ?? /\b(won|drawn|draw|tied|abandoned|no result|cancelled)\b/i.test(String(m.status ?? "")),
     sc: (m.score ?? []).map((s) => ({ t: side(s.inning), r: num(s.r), w: num(s.w), n: ballsOf(s.o) })) };
 }

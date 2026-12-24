@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Fixture, TeamRef } from "./data";
-export interface LiveMatch { id: string; type: string; g: "m" | "f"; teams: [TeamRef, TeamRef]; venue: string; status: string; start: string | null; started: boolean; ended: boolean; sc: { t: 0 | 1; r: number; w: number; n: number }[] }
+export interface LiveMatch { id: string; no?: string; ev?: string; type: string; g: "m" | "f"; teams: [TeamRef, TeamRef]; venue: string; status: string; start: string | null; started: boolean; ended: boolean; sc: { t: 0 | 1; r: number; w: number; n: number }[] }
 interface Feed { configured: boolean; at: string | null; bad?: boolean; poll: number; matches: LiveMatch[] }
 let last: Feed | undefined, asked = 0; // kept between pages, so moving around the site doesn't ask again
 /** Every live score, for as long as the tab is visible. The server says how long to wait. Stops for good if scores are switched off. */
