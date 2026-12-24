@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { get, type Fixture, type TeamRef } from "./data";
 import { probFirst, remaining, type Model } from "./winprob";
 
-export interface LiveMatch { id: string; no?: string; ev?: string; type: string; g: "m" | "f"; teams: [TeamRef, TeamRef]; venue: string; status: string; start: string | null; started: boolean; ended: boolean; toss?: [0 | 1, string]; card?: boolean; sc: { t: 0 | 1; r: number; w: number; n: number }[] }
+export interface LiveMatch { id: string; no?: string; ev?: string; type: string; g: "m" | "f"; teams: [TeamRef, TeamRef]; venue: string; status: string; start: string | null; started: boolean; ended: boolean; toss?: [0 | 1, string]; card?: boolean; /** when the score last changed */ moved?: string; sc: { t: 0 | 1; r: number; w: number; n: number }[] }
 /** bat: name, runs, balls, 4s, 6s, how out ("" while not out). bowl: name, balls, maidens, runs, wickets. */
 export interface LiveInnings { t: 0 | 1; bat: [string, number, number, number, number, string][]; bowl: [string, number, number, number, number][]; ex: number }
 /** Something that changed on the card. `at` is the score when we saw it: runs, wickets, balls. */
@@ -23,7 +23,7 @@ const plan = () => {
 };
 async function look() {
   busy = true; asked = Date.now();
-  try { last = (await ask<Feed>("/api/live")) ?? { configured: false, at: null, poll: 300, matches: [] }; bad = !!last.bad; } catch { bad = true; }
+  try { last = { configured: false, at: null, poll: 300, matches: [], ...(await ask<Partial<Feed>>("/api/live")) }; bad = !!last.bad; } catch { bad = true; }
   busy = false; subs.forEach((s) => s.tell()); plan();
 }
 /** Every live score, for as long as the tab is visible. `every`: the fewest seconds between looks this part of the page needs. */
@@ -50,6 +50,8 @@ export function useMatch(id: string | undefined) {
 /** Is this live match that fixture? The same sides meet several times in a series, so the start has to agree too. */
 export const isFixture = (m: LiveMatch, f: Fixture) => (!m.type || m.type === f.type) && m.g === f.g && f.teams.every((t) => m.teams.some((x) => x.c === t.c)) && (!m.start || Math.abs(Date.parse(m.start) - Date.parse(f.start ?? `${f.date}T12:00Z`)) < 20 * 36e5);
 
+/** How long the score has stood still, once that is long enough to mean a break in play or a feed that has stopped, and the feed does not say why. */
+export const stuck = (m: LiveMatch, now: number) => { const n = m.moved && m.started && !m.ended && m.sc.length ? Math.floor((now - Date.parse(m.moved)) / 6e4) : 0; return n < 15 || /stumps|lunch|tea\b|dinner|break|rain|delay|bad light|wet/i.test(m.status) ? "" : n < 120 ? `${n} minutes` : `${Math.floor(n / 60)} hours`; };
 /** What the score means right now. `win` and `proj` are our estimates, and only exist for full-length one-day and T20 games. */
 export function reading(m: LiveMatch, M?: Record<string, Model>) {
   const cur = m.sc.at(-1), first = m.sc[0], cut = /\b(rain|reduced|dls|d\/l|overs (game|match|a side))\b/i.test(m.status), chase = m.sc.length === 2;

@@ -1,17 +1,17 @@
 import { day, dayYear, overs, type Fixture } from "../data";
-import { useReading, type LiveMatch } from "../live";
+import { stuck, useReading, type LiveMatch } from "../live";
 import { local, phase, useNow } from "../pages/parts";
 import { Board, Tug } from "./Hero";
 
 export const pulse = <i className="pulse" aria-hidden="true" />;
 /** A live match on the big board. */
 export function LiveBoard({ m, f }: { m: LiveMatch; f?: Fixture }) {
-  const R = useReading(m)!, { cur } = R, side = (t: 0 | 1) => {
+  const R = useReading(m)!, { cur } = R, still = stuck(m, useNow(30000)), side = (t: 0 | 1) => {
     const S = m.sc.filter((x) => x.t === t), z = S.at(-1);
     return <div className={(m.ended ? new RegExp(`^${m.teams[t].n}.* won`, "i").test(m.status) : cur?.t === t) ? "on" : ""}><span className="code d">{m.teams[t].c}</span>{S.length > 1 && <span className="past d">{S.slice(0, -1).map((x) => `${x.r}${x.w < 10 ? `/${x.w}` : ""}`).join(" & ")} &</span>}<span className="big d">{z ? <>{z.r}<small>{z.w < 10 ? `/${z.w}` : ""}</small></> : "–"}</span><span className="ovs">{z ? `${overs(z.n)} overs` : m.ended ? "Did not bat" : "Yet to bat"}</span></div>;
   };
-  const lead = !cur || m.type !== "Test" ? "" : R.lead > 0 ? `${m.teams[cur.t].n} lead by ${R.lead}` : R.lead < 0 ? `${m.teams[cur.t].n} trail by ${-R.lead}` : "Scores level";
-  return <Board codes={[m.teams[0].c, m.teams[1].c]} top={[<><b>{f?.event || m.ev || "International"}</b><small>{m.ended ? "Finished" : <span className="livetag">{pulse}Live</span>}{(f?.no || m.no || m.type) && `, ${f?.no || m.no || m.type}`}{m.g === "f" && ", Women"}</small></>, <><b className="hide-s">{f?.venue ?? m.venue.split(", ")[0]}</b><small>{f?.city ?? m.venue.split(", ").at(-1)}</small></>]} left={side(0)} right={side(1)}
+  const lead = !cur || m.type !== "Test" || /\b(lead|trail)/i.test(m.status) ? "" : R.lead > 0 ? `${m.teams[cur.t].n} lead by ${R.lead}` : R.lead < 0 ? `${m.teams[cur.t].n} trail by ${-R.lead}` : "Scores level";
+  return <Board codes={[m.teams[0].c, m.teams[1].c]} top={[<><b>{f?.event || m.ev || "International"}</b><small>{m.ended ? "Finished" : still ? <span className="still">Score paused</span> : <span className="livetag">{pulse}Live</span>}{(f?.no || m.no || m.type) && `, ${f?.no || m.no || m.type}`}{m.g === "f" && ", Women"}</small></>, <><b className="hide-s">{f?.venue ?? m.venue.split(", ")[0]}</b><small>{f?.city ?? m.venue.split(", ").at(-1)}</small></>]} left={side(0)} right={side(1)}
     foot={<div className="board-foot"><div className="wrap"><p className="res d">{m.status}</p>{R.win != null ? <Tug a={R.win} codes={[m.teams[0].c, m.teams[1].c]} label="Estimated win chance" /> : <p className="mute">{m.ended ? "" : lead || (R.rate ? `${R.rate.toFixed(2)} runs an over` : "")}</p>}</div></div>} />;
 }
 

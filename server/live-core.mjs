@@ -42,11 +42,14 @@ export function shapeCard(d) {
   return inn.length ? inn : null;
 }
 
-export const isLive = (m) => m.started && !m.ended;
+export const isLive = (m) => m.started && !m.ended && !m.lost;
+/** A one-day or T20 score that has not moved for this long will not: the feed has dropped the match without a result. */
+const LOST = 4 * 3600e3;
 const FAST = 30, SCAN = 900, SPARE = 20, PAGES = 4, PAID = 1000;
 /** Seconds until the daily allowance starts again. */
 const left = (now) => 86400 - (Math.floor(now / 1000) % 86400);
 const balls = (m) => m.sc.reduce((a, x) => a + x.n, 0) + m.sc.length;
+const runs = (m) => m.sc.reduce((a, x) => a + x.r + x.w, 0);
 export const fresh = () => ({ matches: [], at: null, day: "", used: 0, limit: 100, next: 0, scan: 0, pages: [], fails: 0, cards: {}, log: {}, ev: {}, no: {}, probe: 0 });
 
 /** Remembers the score each time it moves: [innings, runs, wickets, balls]. This is what the run chart is drawn from. */
@@ -88,7 +91,7 @@ export async function poll(s, key, now = Date.now(), fetcher = fetch, starts = [
   };
   /** The further-on of two looks at one match, so a slower list never winds a score back. */
   const newer = (a, b) => (!a ? b : a.ended && !b.ended ? a : b.ended || balls(b) >= balls(a) ? { ...a, ...b, no: b.no || a.no, ev: b.ev || a.ev, fan: a.fan || b.fan, toss: b.toss ?? a.toss } : { ...b, sc: a.sc, status: a.status, toss: a.toss ?? b.toss });
-  const put = (list) => { for (const m of list) { const i = s.matches.findIndex((x) => x.id === m.id); if (i < 0) s.matches.push(m); else s.matches[i] = newer(s.matches[i], m); } };
+  const put = (list) => { for (const m of list) { const i = s.matches.findIndex((x) => x.id === m.id), z = s.matches[i], n = newer(z, m); n.moved = z?.moved && !(z.ended !== n.ended || balls(z) !== balls(n) || runs(z) !== runs(n)) ? z.moved : new Date(now).toISOString(); if (i < 0) s.matches.push(n); else s.matches[i] = n; } };
   /** Is a scorecard due? Every look while a wanted match is on, and once more when it ends. */
   const due = (m) => { if (!m.fan || !m.started || !want(m) || s.no[m.id] > now) return false; return s.limit >= PAID && (!m.ended || !s.cards[m.id]?.done); };
   const card = async (m) => {
@@ -112,6 +115,7 @@ export async function poll(s, key, now = Date.now(), fetcher = fetch, starts = [
     const seen = new Set(); for (const m of s.matches.filter(due)) if (s.used < s.limit - SPARE && (await card(m))) seen.add(m.id);
     if (!wide) for (const o of s.pages) if (s.matches.some((m) => m.o === o && isLive(m) && !seen.has(m.id))) { const p = await page(o); if (s.matches.some((m) => m.o === o && isLive(m) && !seen.has(m.id) && !p.list.some((x) => x.id === m.id))) s.scan = 0; /* it moved to another page */ put(p.list); }
     s.matches.forEach((m) => track(s, m));
+    for (const m of s.matches) m.lost = m.type !== "Test" && m.started && !m.ended && m.sc.length > 0 && now - Date.parse(m.moved) > LOST;
     s.at = new Date(now).toISOString(); s.fails = 0; s.pages = [...new Set(s.matches.filter(isLive).map((m) => m.o))];
     // Seconds each remaining call has to last. Cricket is never on all day, so this leans forward; it is worked out afresh every time, so the calls never run out.
     const each = (left(now) * (s.limit < PAID ? 1.3 : .6)) / Math.max(1, s.limit - SPARE - s.used);
@@ -130,7 +134,7 @@ const wait = (s, live, now, least) => (live ? Math.max(least, Math.min(300, Math
 /** What the browser gets. `poll` is how many seconds to wait before asking again. */
 export function body(s, now = Date.now()) {
   const old = s.at ? now - Date.parse(s.at) : 0;
-  return { configured: true, at: s.at, bad: s.fails > 0, poll: wait(s, s.matches.some(isLive), now, 45), matches: old > 3 * 3600e3 ? [] : s.matches.map(({ o, fan, ...m }) => ({ ...m, card: !!s.cards?.[m.id] })) };
+  return { configured: true, at: s.at, bad: s.fails > 0, poll: wait(s, s.matches.some(isLive), now, 45), matches: old > 3 * 3600e3 ? [] : s.matches.filter((m) => !m.lost).map(({ o, fan, lost, ...m }) => ({ ...m, card: !!s.cards?.[m.id] })) };
 }
 /** One match in full. */
 export function detail(s, id, now = Date.now()) {
