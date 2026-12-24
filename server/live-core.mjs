@@ -4,19 +4,24 @@
 const BASE = "https://api.cricapi.com/v1/";
 const CODE = { India: "IND", Australia: "AUS", England: "ENG", "South Africa": "SA", "New Zealand": "NZ", "West Indies": "WI", Pakistan: "PAK", "Sri Lanka": "SL", Bangladesh: "BAN", Afghanistan: "AFG", Ireland: "IRE", Zimbabwe: "ZIM",
   "Chennai Super Kings": "CSK", "Delhi Capitals": "DC", "Gujarat Titans": "GT", "Kolkata Knight Riders": "KKR", "Lucknow Super Giants": "LSG", "Mumbai Indians": "MI", "Punjab Kings": "PBKS", "Rajasthan Royals": "RR", "Royal Challengers Bengaluru": "RCB", "Royal Challengers Bangalore": "RCB", "Sunrisers Hyderabad": "SRH" };
-const TYPE = { t20: "T20I", odi: "ODI", test: "Test" };
 const base = (n) => String(n ?? "").replace(/\s+Women$/i, "").trim();
 const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
 const text = (x, n = 160) => String(x ?? "").slice(0, n);
 /** "18.3" overs -> 111 balls */
 export const ballsOf = (o) => { const [a, b = "0"] = String(o ?? 0).split("."); return num(a) * 6 + Math.min(5, num(b[0])); };
 
+/** The match's own name ("2nd ODI") first, then the feed's type. Empty when neither says, or when the overs bowled rule it out: never a guess. */
+export function kind(m) {
+  const of = (s) => /\bT20/i.test(s) ? "T20I" : /\bODI/i.test(s) ? "ODI" : /\bTest\b/i.test(s) ? "Test" : "", t = of(String(m.name ?? "")) || of(String(m.matchType ?? "")), most = Math.max(0, ...(m.score ?? []).map((s) => ballsOf(s.o)));
+  return (t === "T20I" && most > 120) || (t === "ODI" && most > 300) ? "" : t;
+}
+
 export function shape(m) {
   const names = (m.teams ?? []).slice(0, 2);
   if (names.length < 2 || !names.every((n) => CODE[base(n)])) return null;
   const teams = names.map((n) => ({ n: base(n), c: CODE[base(n)] })), women = names.some((n) => /women/i.test(n));
   const side = (s) => { const l = String(s ?? "").toLowerCase(), at = names.map((n) => l.indexOf(base(n).toLowerCase())); return at[1] >= 0 && (at[0] < 0 || at[1] < at[0]) ? 1 : 0; };
-  return { id: text(m.id, 40), type: /^[A-Z]{2,4}$/.test(teams[0].c) && ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RR", "RCB", "SRH"].includes(teams[0].c) ? "IPL" : TYPE[m.matchType] ?? "T20I", g: women ? "f" : "m", teams, venue: text(m.venue), status: text(m.status),
+  return { id: text(m.id, 40), type: /^[A-Z]{2,4}$/.test(teams[0].c) && ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RR", "RCB", "SRH"].includes(teams[0].c) ? "IPL" : kind(m), g: women ? "f" : "m", teams, venue: text(m.venue), status: text(m.status),
     start: m.dateTimeGMT ? text(m.dateTimeGMT, 19) + "Z" : null, started: m.matchStarted ?? !!m.score?.length, ended: m.matchEnded ?? /\b(won|drawn|draw|tied|abandoned|no result|cancelled)\b/i.test(String(m.status ?? "")),
     sc: (m.score ?? []).map((s) => ({ t: side(s.inning), r: num(s.r), w: num(s.w), n: ballsOf(s.o) })) };
 }
@@ -27,8 +32,8 @@ const FAST = 45, SCAN = 900, SPARE = 20, PAGES = 4;
 const left = (now) => 86400 - (Math.floor(now / 1000) % 86400);
 export const fresh = () => ({ matches: [], at: null, day: "", used: 0, limit: 100, next: 0, scan: 0, pages: [], fails: 0 });
 
-/** One look at the feed, if one is due. Changes and returns `s`. `now` is in milliseconds. */
-export async function poll(s, key, now = Date.now(), fetcher = fetch) {
+/** One look at the feed, if one is due. Changes and returns `s`. `now` is in milliseconds. `starts` are the start times of our own fixtures, which the feed may not list until play begins. */
+export async function poll(s, key, now = Date.now(), fetcher = fetch, starts = []) {
   if (now < s.next) return s;
   const day = new Date(now).toISOString().slice(0, 10); if (day !== s.day) { s.day = day; s.used = 0; }
   if (s.used >= s.limit - SPARE) { s.next = now + left(now) * 1000; return s; }
@@ -49,8 +54,9 @@ export async function poll(s, key, now = Date.now(), fetcher = fetch) {
     s.at = new Date(now).toISOString(); s.fails = 0; s.pages = [...new Set(s.matches.filter(isLive).map((m) => m.o))];
     const each = left(now) / Math.max(1, s.limit - SPARE - s.used); // seconds each remaining call has to last
     if (wide) s.scan = now + Math.max(SCAN, each * hits * 4) * 1000;
-    const soon = s.matches.filter((m) => !m.started && m.start).map((m) => Date.parse(m.start) + 60000).filter((t) => t > now);
-    if (s.pages.length) s.next = now + Math.max(FAST, each * s.pages.length * 1.3) * 1000; else { s.next = Math.min(s.scan, ...soon); s.scan = s.next; }
+    const soon = s.matches.filter((m) => !m.started && m.start).map((m) => Date.parse(m.start) + 60000).concat(starts.flatMap((t) => [1, 8, 20].map((min) => t + min * 60000))).filter((t) => t > now);
+    s.scan = Math.min(s.scan, ...soon);
+    if (s.pages.length) s.next = now + Math.max(FAST, each * s.pages.length * 1.3) * 1000; else s.next = s.scan;
     s.next = Math.min(s.next, now + left(now) * 1000); // a new day brings a new allowance
   } catch { s.fails++; s.next = now + Math.min(900, 60 * 2 ** (s.fails - 1)) * 1000; }
   return s;

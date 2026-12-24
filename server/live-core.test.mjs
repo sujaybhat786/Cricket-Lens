@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ballsOf, body, fresh, poll, shape } from "./live-core.mjs";
+import { ballsOf, body, fresh, kind, poll, shape } from "./live-core.mjs";
 // Shaped like cricapi.com v1 responses.
 const M = { id: "55fe0f15-6eb0-4ad5-835b-5564be4f6a21", name: "India vs Sri Lanka, 2nd T20I", matchType: "t20", status: "Sri Lanka need 45 runs", venue: "Barabati Stadium, Cuttack", dateTimeGMT: "2026-12-24T13:30:00", teams: ["India", "Sri Lanka"], matchStarted: true, matchEnded: false,
   score: [{ r: 188, w: 6, o: 20, inning: "India Inning 1" }, { r: 144, w: 4, o: 15.3, inning: "Sri Lanka Inning 1" }] };
@@ -24,3 +24,14 @@ test("a match that changes page is found again", async () => { const f = feed(),
 test("an outage keeps the last score, says so, and backs off", async () => { const f = feed(), s = fresh(); await poll(s, "K", T0, f.fetch); f.down = true; const { n } = await day(f, s, T0 + 60000, 3600); assert.ok(n < 9, `${n} tries`); const b = body(s, T0 + 3600e3); assert.equal(b.bad, true); assert.equal(b.matches.length, 1); assert.equal(body(s, T0 + 4 * 3600e3).matches.length, 0); f.down = false; await poll(s, "K", s.next, f.fetch); assert.equal(body(s).bad, false); });
 test("the key never reaches the browser", async () => { const f = feed(), s = fresh(); await poll(s, "SECRET", T0, f.fetch); assert.ok(!JSON.stringify([s, body(s, T0)]).includes("SECRET")); });
 test("missing started and ended flags are worked out", () => { const { matchStarted, matchEnded, ...m } = M; assert.equal(shape(m).started, true); assert.equal(shape(m).ended, false); assert.equal(shape({ ...m, status: "India won by 44 runs" }).ended, true); });
+test("the type comes from the name, then the feed, and is never guessed", () => {
+  const o = (n) => [{ r: 1, w: 0, o: n, inning: "India Inning 1" }];
+  assert.equal(kind({ name: "WI Women vs PAK Women, 2nd ODI", matchType: "t20", score: o(46.5) }), "ODI");
+  assert.equal(kind({ name: "A vs B, 3rd Test", matchType: "test", score: o(120) }), "Test"); assert.equal(kind({ name: "A vs B", matchType: "odi" }), "ODI"); assert.equal(kind({ name: "A vs B" }), "");
+  assert.equal(kind({ name: "A vs B", matchType: "t20", score: o(46.5) }), ""); // more overs than a T20 has
+});
+test("a fixture the feed lists only once play begins is found within two minutes, on the free plan too", async () => {
+  const go = Date.parse("2026-12-24T13:30:00Z"), f = feed({ limit: 100, rows: 100, at: 60, m: { ...M, teams: ["X", "Y"] } }), s = fresh(); let t = go - 3 * 3600e3;
+  for (; t < go + 1800e3; t += 5000) { if (t >= go) f.m = M; await poll(s, "K", t, f.fetch, [go]); if (s.matches.length) break; }
+  assert.ok(t - go <= 120000, `${(t - go) / 60000} min late`);
+});

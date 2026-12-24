@@ -24,4 +24,4 @@ export function useLive() {
   return { on: s.data?.configured !== false, at: s.data?.at ?? undefined, bad: s.bad, all: s.data?.matches, now: s.data?.matches.filter((m) => m.started && !m.ended) ?? [] };
 }
 /** Is this live match that fixture? The same sides meet several times in a series, so the start has to agree too. */
-export const isFixture = (m: LiveMatch, f: Fixture) => m.type === f.type && m.g === f.g && f.teams.every((t) => m.teams.some((x) => x.c === t.c)) && (!m.start || Math.abs(Date.parse(m.start) - Date.parse(f.start ?? `${f.date}T12:00Z`)) < 20 * 36e5);
+export const isFixture = (m: LiveMatch, f: Fixture) => (!m.type || m.type === f.type) && m.g === f.g && f.teams.every((t) => m.teams.some((x) => x.c === t.c)) && (!m.start || Math.abs(Date.parse(m.start) - Date.parse(f.start ?? `${f.date}T12:00Z`)) < 20 * 36e5);

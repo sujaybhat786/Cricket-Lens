@@ -57,5 +57,5 @@ export function PostReport({ m, lab, full, seek, pos }: { m: Match; lab: LabMatc
 /** The live score, in the slot the reports use before and after a match. */
 export function LiveReport({ L, at, bad, win }: { L: LiveMatch; at?: string; bad?: boolean; win?: number | null }) {
   return <><div className="live-top">{L.sc.map((s, i) => <div key={i}><span className="stat-label">{L.teams[s.t].n}</span><b className="d">{score(s.r, s.w)}</b><span className="mono">{overs(s.n)} overs</span></div>)}</div><p className="verdict">{L.status}</p>{win != null && <Tug a={win} codes={[L.teams[0].c, L.teams[1].c]} label="Estimated win chance" />}
-    <p className="panel-sub" style={{ marginTop: 14 }}>Scores from CricketData.org, a minute or two behind play.{at ? ` Updated ${new Date(at).toLocaleTimeString()}.` : ""}{bad ? " The last update failed, so this may be behind." : ""}</p></>;
+    <p className="panel-sub" style={{ marginTop: 14 }}>Scores from CricketData.org, a little behind play.{at ? ` Updated ${new Date(at).toLocaleTimeString()}.` : ""}{bad ? " The last update failed, so this may be behind." : ""}</p></>;
 }
