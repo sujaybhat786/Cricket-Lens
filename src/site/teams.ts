@@ -50,4 +50,6 @@ export const kit = (c: string): Kit => (KITS[c] ?? [NONE, NONE])[0];
 const CODES: Record<string, string> = { India: "IND", Australia: "AUS", England: "ENG", "South Africa": "SA", "New Zealand": "NZ", "West Indies": "WI", Pakistan: "PAK", "Sri Lanka": "SL", Bangladesh: "BAN", Afghanistan: "AFG", Ireland: "IRE", Zimbabwe: "ZIM", "Chennai Super Kings": "CSK", "Delhi Capitals": "DC", "Gujarat Titans": "GT", "Kolkata Knight Riders": "KKR", "Lucknow Super Giants": "LSG", "Mumbai Indians": "MI", "Punjab Kings": "PBKS", "Rajasthan Royals": "RR", "Royal Challengers Bengaluru": "RCB", "Sunrisers Hyderabad": "SRH" };
 export const codeOf = (n: string) => CODES[n] ?? n.slice(0, 3).toUpperCase();
 /** National sides fly their flag. The IPL sides and West Indies, who have no national flag, fly plain team colours. */
+/** True width to height of the flags in /flags/wide. The squarer 4:3 set in /flags is for small spaces. */
+export const RATIO: Record<string, number> = { AUS: 2.0, BAN: 1.667, ENG: 1.667, IND: 1.5, IRE: 2.0, NZ: 2.0, PAK: 1.5, SA: 1.5, SL: 2.0, ZIM: 2.0 };
 export const FLAGS = new Set(["IND", "SL", "AUS", "NZ", "SA", "ENG", "PAK", "BAN", "AFG", "IRE", "ZIM"]);

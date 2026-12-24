@@ -52,4 +52,4 @@ data/portraits/             player photos, not used or deployed at the moment
 
 Everything on match pages is counted from recorded deliveries except win probability, which is an estimate and is labelled as one. Tests show the run lead instead, because a draw is always possible. Wagon wheels and pitch maps are modelled from the bowling type, batting hand and what happened, and are marked as modelled everywhere: open data has no ball tracking.
 
-This dataset is made available under the Open Data Commons Attribution License: http://opendatacommons.org/licenses/by/1.0/. Flags are from flag-icons (MIT). Batting and bowling styles are from Wikipedia (CC BY-SA).
+This dataset is made available under the Open Data Commons Attribution License: http://opendatacommons.org/licenses/by/1.0/. Flags are from flag-icons (MIT); the full-width ones in `public/flags/wide` are from hjnilsson/country-flags (public domain). Batting and bowling styles are from Wikipedia (CC BY-SA).
