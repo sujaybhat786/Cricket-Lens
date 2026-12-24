@@ -37,6 +37,8 @@ def main():
     for m in A:
         if included(m):
             for n, pid in m["reg"].items(): want[pid] = n
+    OUT = os.path.join(ROOT, "data", "people.json"); names_only = "--names" in sys.argv; old = json.load(open(OUT)) if names_only else {}
+    if names_only: want = {p: n for p, n in want.items() if p not in old}  # the daily run: only people we have not met
     reg = {r["identifier"]: r for r in csv.DictReader(open(os.path.join(ROOT, "data", "archive", "people.csv")))}
     ci = {}
     for pid in want:
@@ -57,6 +59,9 @@ def main():
                 if not re.fullmatch(r"Q\d+", lab): d["name"] = lab
                 if "dob" in b: d["dob"] = b["dob"]["value"][:10]
                 if "img" in b: d["file"] = urllib.parse.unquote(b["img"]["value"].split("/")[-1]).replace("_", " ")
+    if names_only:
+        for pid, n in want.items(): old[pid] = {**{k: v for k, v in W.get(pid, {}).items() if k != "file"}, "cs": n}
+        json.dump(old, open(OUT, "w"), indent=0, ensure_ascii=False, sort_keys=True); print(len(want), "new names"); return
     files = {d["file"]: pid for pid, d in W.items() if "file" in d}; fl = sorted(files); info = {}
 
     def commons(chunk, width=960):
@@ -84,7 +89,7 @@ def main():
         except Exception as e: print("  photo failed", os.path.basename(j[1]), str(e)[:80]); return False
     with ThreadPoolExecutor(2) as ex: ok = sum(ex.map(dl, jobs))
     for pid, n in want.items(): W.setdefault(pid, {}); W[pid]["cs"] = n
-    json.dump(W, open(os.path.join(ROOT, "data", "people.json"), "w"), indent=0, ensure_ascii=False, sort_keys=True)
+    json.dump(W, open(OUT, "w"), indent=0, ensure_ascii=False, sort_keys=True)
     print("wikidata", sum("q" in d for d in W.values()), "| with image", len(files), "| free licence", len(jobs), "| downloaded", ok)
 
 
