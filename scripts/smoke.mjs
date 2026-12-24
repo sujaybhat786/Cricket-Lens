@@ -17,5 +17,10 @@ ok(live.built === ix.built, `data on the site is from ${live.built}, here it is 
 for (const p of ["/match/nope", "/nope"]) { const { r } = await get(p); ok(r.status === 404, `${p} should be a 404, is ${r.status}`); }
 { const { r, t } = await get("/live/any"); ok(r.status === 200 && new URL(r.url).pathname === "/live/any" && t.includes("/assets/"), "live match pages do not open"); }
 const sm = await get("/sitemap.xml"); ok(sm.t.includes(`<loc>${S}/match/${m.id}</loc>`), "the sitemap names another address"); ok((await get("/robots.txt")).t.includes(`${S}/sitemap.xml`), "robots.txt names another address");
+if (S.startsWith("https://")) {
+  ok(/max-age/.test(h.r.headers.get("strict-transport-security") ?? ""), "browsers are not told to stay on https");
+  const plain = await fetch(S.replace("https:", "http:"), { redirect: "manual" }).catch(() => null); ok(plain && plain.status >= 300 && plain.status < 400, "http:// does not forward to https://");
+  if (S.split(".").length === 2) ok(await fetch(S.replace("//", "//www.")).then((r) => r.ok, () => false), "the www address does not open");
+}
 const api = await get("/api/live"); let j = {}; try { j = JSON.parse(api.t); } catch { /* reported below */ } ok(typeof j.configured === "boolean", `the live endpoint answers ${api.r.status}`);
 console.log(`${S}: ${n} checks, ${bad.length} problems. Newest match ${live.latest}. Live scores ${j.configured ? (j.bad ? "ON BUT FAILING" : `on, ${j.matches.length} of our matches in the feed`) : "off"}.`); bad.forEach((b) => console.log("  - " + b)); process.exit(bad.length ? 1 : 0);
