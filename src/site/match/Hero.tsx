@@ -25,5 +25,5 @@ export function MatchHero({ m, s, r }: { m: Match; s: State; r: Replay }) {
   return <Board codes={[m.teams[0].c, m.teams[1].c]} top={[<>{m.no}<span className="hide-s">, {m.event}</span></>, <><span className="hide-s">{m.venue}, </span>{span(m.date, m.end)}</>]} left={side(0)} right={side(1)}
     foot={<><div className="board-foot"><div className="wrap"><p className="res d">{done ? m.res : ev ? ev[3] : b ? `${short(m.pl[b.bw].n)} to ${short(m.pl[b.s].n)}` : ""}</p>
       {done ? <p className="mute">{m.pom?.length ? `Player of the match: ${m.pom.map((p) => p.n).join(", ")}` : m.venue}</p> : m.prob ? <Tug a={s.p} codes={[m.teams[0].c, m.teams[1].c]} label={need > 0 ? `${need} needed from ${left}` : "Estimated win chance"} /> : <p className="mute">{lead}</p>}</div></div>
-      {word && <div className={`flash d ${word === "WICKET" ? "wk" : ""}`} key={r.pos} aria-hidden="true">{word}</div>}<p className="sr" aria-live="polite">{r.playing ? ev?.[3] ?? "" : done ? m.res : ""}</p></>} />;
+      {word && <div className={`flash d ${word === "WICKET" ? "wk" : ""} ${word.length > 5 ? "long" : ""}`} key={r.pos} aria-hidden="true">{word}</div>}<p className="sr" aria-live="polite">{r.playing ? ev?.[3] ?? "" : done ? m.res : ""}</p></>} />;
 }
