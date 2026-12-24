@@ -20,7 +20,7 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
-OUT = os.path.join(ROOT, "public", "data", "processed")
+OUT = os.path.join(ROOT, "data", "processed")
 META_PATH = os.path.join(ROOT, "scripts", "players_meta.json")
 
 PACE = {"RF", "RM", "LF", "LM"}
