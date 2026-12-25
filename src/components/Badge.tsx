@@ -1,6 +1,7 @@
 import { useTip } from "./Tooltip";
 
-const EXPLAIN: Record<string, string> = {
+export const LABEL = { RECORDED: "Recorded", DERIVED: "Derived", MODELED: "Modelled" };
+export const EXPLAIN: Record<string, string> = {
   RECORDED: "Counted straight from the ball-by-ball record.",
   DERIVED: "Worked out from recorded balls: rates, splits and win probability.",
   MODELED:
@@ -15,7 +16,7 @@ export function Badge({ tier, label }: { tier: "RECORDED" | "DERIVED" | "MODELED
       onPointerMove={(e) => show(e.clientX, e.clientY, <span>{EXPLAIN[tier]}</span>)}
       onPointerLeave={hide}
     >
-      {label ?? { RECORDED: "Recorded", DERIVED: "Derived", MODELED: "Modelled" }[tier]}
+      {label ?? LABEL[tier]}
     </span>
   );
 }

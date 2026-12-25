@@ -6,6 +6,7 @@ import { buckets, toPlayer, type Dossier, type PlayerRow } from "../data/adapt";
 import { FMT, FmtCtx, useFmt, type Fmt } from "../data/format";
 import { useData } from "../site/data";
 import { A } from "../site/router";
+import { Pick } from "../site/Pick";
 import { useStore } from "../state/store";
 import { FilterBar } from "../components/FilterBar";
 import { Panel } from "../components/Panel";
@@ -34,7 +35,7 @@ export function PlayerLab({ ids, g, star, hint = "The players in this match. Sea
     <div className="reel">{list.map((x) => <button key={x.i} className={`picker-card ${id === x.i ? "selected" : ""}`} aria-pressed={id === x.i} onClick={() => setPlayer(x.i)}><b>{x.n}</b><small>{x.t}, {describe(x as never)}</small><small className="mono">{line(x.f[base.key])}</small></button>)}{all.data && !list.length && <p className="scout-note warn">{q ? "No player by that name in our records." : "We hold no dossiers for these players."}</p>}</div>
     {all.error || d.error ? <p className="scout-note warn">That player's record didn't load. <button className="chip" onClick={() => { all.retry(); d.retry(); }}>Try again</button></p> : !p ? <div className="panel" style={{ minHeight: 420 }}>Loading the dossier</div>
       : <FmtCtx.Provider value={f}><Dossiers key={p.id} p={p} cmp={cmp} f={f} book={book.data} tools={<><div className="chip-row" role="group" aria-label="Format">{keys.map((k) => <button key={k} className={`chip ${k === f.key ? "active" : ""}`} aria-pressed={k === f.key} onClick={() => setPick(k)}>{k === "T20" ? "T20 and IPL" : k}</button>)}</div>
-        <select className="select" aria-label="Compare with" value={comparePlayerId ?? ""} onChange={(e) => setComparePlayer(e.target.value || null)}><option value="">Compare with</option>{pool.filter((x) => x.i !== id && x.f[f.key] && ((x.f[f.key]![1] >= 60) || x.f[f.key]![4] >= 60)).map((x) => <option key={x.i} value={x.i}>{x.n}</option>)}</select></>} /></FmtCtx.Provider>}
+        <Pick label="Compare with" value={comparePlayerId ?? ""} onChange={(v) => setComparePlayer(v || null)} options={[{ v: "", l: "Compare with" }, ...pool.filter((x) => x.i !== id && x.f[f.key] && ((x.f[f.key]![1] >= 60) || x.f[f.key]![4] >= 60)).map((x) => ({ v: x.i, l: `${x.n}, ${x.t}` }))]} /></>} /></FmtCtx.Provider>}
   </section>;
 }
 

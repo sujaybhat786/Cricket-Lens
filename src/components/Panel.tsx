@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Badge, SampleBadge } from "./Badge";
+import { Badge, EXPLAIN, LABEL } from "./Badge";
+import { Info } from "./Info";
 import { exportPanelPng } from "./exportChart";
 
 interface PanelProps {
@@ -15,7 +16,7 @@ interface PanelProps {
   wide?: boolean;
 }
 
-/** Chart panel: provenance badge, sample badge, PNG export, staggered reveal. */
+/** Chart panel. What it shows, where it comes from and how big the sample is sit behind the "i"; modelled charts always say so in the open. */
 export function Panel({ title, sub, tier, tierLabel, n, nUnit, children, insight, wide }: PanelProps) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -34,8 +35,7 @@ export function Panel({ title, sub, tier, tierLabel, n, nUnit, children, insight
   useEffect(() => {
     // only offer PNG export on panels that actually contain a chart SVG
     if (hasChart) return;
-    const svg = ref.current?.querySelector("svg");
-    if (svg && svg.clientWidth > 40) setHasChart(true);
+    if ([...(ref.current?.querySelectorAll("svg") ?? [])].some((e) => e.clientWidth > 40)) setHasChart(true);
   });
 
   const exportPng = async () => {
@@ -62,23 +62,14 @@ export function Panel({ title, sub, tier, tierLabel, n, nUnit, children, insight
     >
       <div className="panel-title">
         <h3>{title}</h3>
-        {tier && <Badge tier={tier} label={tierLabel} />}
-        {n != null && <SampleBadge n={n} unit={nUnit} />}
-        <span style={{ flex: 1 }} />
+        {(sub || tier || n != null) && <Info title={title}>{sub && <span>{sub}</span>}{tier && <span><b>{tierLabel ?? LABEL[tier]}.</b> {EXPLAIN[tier]}</span>}{n != null && <span>From {n} {nUnit ?? "balls"}.{n < 30 && (nUnit ?? "balls") === "balls" && " That is a small sample."}</span>}</Info>}
+        {tier === "MODELED" && <Badge tier={tier} />}
         {hasChart && (
-          <button
-            data-noexport="1"
-            className="chip"
-            style={{ padding: "3px 9px", fontSize: 11.5, opacity: exporting ? 0.5 : 1 }}
-            onClick={exportPng}
-            disabled={exporting}
-            title="Export this chart as a branded PNG"
-          >
-            {exporting ? "…" : "PNG"}
+          <button data-noexport="1" type="button" className="ico save" style={{ opacity: exporting ? 0.4 : 1 }} onClick={exportPng} disabled={exporting} aria-label={`Download ${title} as an image`} title="Download as an image">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3v9.500M6 9l4 4 4-4M3.500 16.500h13" /></svg>
           </button>
         )}
       </div>
-      {sub && <div className="panel-sub">{sub}</div>}
       {near ? children : <div style={{ height: 320 }} />}
       {insight && (
         <div className="scout-note" style={{ marginTop: 14 }}>

@@ -27,7 +27,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
 /* ---------- panels ---------- */
 .panel {
   /* Grid/flex items default to min-width:auto, which lets a horizontally
-     scrollable child (e.g. the key-moments reel) expand its track instead of
+     scrollable child (e.g. a row of players) expand its track instead of
      scrolling, stretching every sibling chart and overflowing the page. */
   min-width: 0;
   background: var(--panel);
@@ -132,7 +132,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
   box-shadow: none;
 }
 
-select.select, input.input {
+input.input {
   font-family: var(--font-mono);
   font-size: 12px;
   background: var(--panel-solid);
@@ -142,7 +142,7 @@ select.select, input.input {
   padding: 8px 12px;
   outline: none;
 }
-select.select:focus, input.input:focus { border-color: var(--accent-dim); }
+input.input:focus { border-color: var(--accent-dim); }
 
 /* ---------- entity picker cards ---------- */
 .picker-card {
@@ -273,49 +273,28 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 /* ---------- axis / chart text ---------- */
 .axis text { font-family: var(--font-mono); font-size: 11.5px; fill: var(--ink-3); }
 .axis line, .axis path { stroke: var(--line); }
-.grid-line { stroke: var(--line); stroke-dasharray: 2 4; }
+.grid-line { stroke: rgb(160 255 210 / .07); }
 
-/* ---------- key moments reel ---------- */
+/* ---------- a row of players ---------- */
 .reel {
   display: flex; gap: 12px; overflow-x: auto; max-width: 100%;
   padding: 4px 2px 14px; scroll-snap-type: x mandatory;
 }
-.moment {
-  scroll-snap-align: start; flex: 0 0 238px; text-align: left;
-  background: var(--panel-solid); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 14px;
-  transition: border-color .15s, transform .15s;
-}
-.moment:hover { border-color: var(--accent-dim); transform: translateY(-2px); }
-.moment.is-wicket { border-left: 3px solid var(--wicket); }
-.moment.is-boundary { border-left: 3px solid var(--accent); }
-.moment.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-.swingbar {
-  height: 4px; border-radius: 2px; margin-top: 10px;
-  background: rgba(160, 255, 210, 0.12); overflow: hidden;
-}
-.swingbar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
-
 .replay-strip {
   display: flex; gap: 26px; flex-wrap: wrap; align-items: flex-end;
   margin-top: 16px; padding: 14px 16px;
   background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--radius-sm);
 }
 
-/* WebKit gives <select> a wider intrinsic minimum than Blink, which pushed the
-   filter bar past the viewport on narrow screens in Safari. Let the groups wrap
-   and let the controls shrink. */
-.filter-group { flex-wrap: wrap; min-width: 0; }
-.filter-bar select.select,
-.filter-bar input.input { min-width: 0; max-width: 100%; }
-@media (max-width: 700px) {
-  .filter-bar select.select { flex: 1 1 140px; }
-}
+.filter-group { flex-wrap: wrap; min-width: 0; } .filter-bar .pick { min-height: 32px; font-size: 12.5px !important; padding: 0 12px !important; }
 
-
-svg text { font: 500 12px var(--font-mono); fill: var(--ink-3); }
-.panel { background: var(--panel); transition: border-color .2s, box-shadow .2s; }
-.panel-title h3 { letter-spacing: .02em; font-size: 19px; font-weight: 800; text-transform: none; }
+svg text { font: 500 12.5px var(--font-body); fill: var(--ink-3); }
+.panel { background: linear-gradient(180deg, #0b1410, #070d0a 220px); border-color: rgb(160 255 210 / .08); padding: 18px 24px 24px; transition: border-color .2s; } .panel:hover { border-color: rgb(160 255 210 / .2); }
+.panel-title { align-items: center; flex-wrap: nowrap; gap: 4px; min-height: 40px; margin-bottom: 12px; position: relative; } .panel-title h3 { letter-spacing: 0; font-size: clamp(19px, 1.700vw, 23px); line-height: 1.15; font-weight: 800; text-transform: none; min-width: 0; } .panel-title .badge { margin-left: 4px; }
+.ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 3px; color: var(--ink-3); transition: color .15s, background .15s; } .ico:hover, .ico[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); } .ico.save { margin: 0 -10px 0 auto; }
+.info { flex: none; } .info-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 2px); width: min(440px, 100%); display: grid; gap: 9px; padding: 14px 16px; background: #0f1a15; border: 1px solid var(--line-strong); border-radius: 3px; box-shadow: 0 18px 50px rgb(0 0 0 / .7); font-size: 14.5px; line-height: 1.5; color: var(--ink-2); animation: fade .15s; } .info-pop b { color: var(--ink); }
+.wincurve .turn { cursor: pointer; outline: none; } .turn:focus-visible circle:last-child { stroke: var(--ink); stroke-width: 3px; } svg .tl { font: 680 13px var(--font-body); fill: var(--ink); paint-order: stroke; stroke: #070d0a; stroke-width: 4px; stroke-linejoin: round; } svg .side { font: 700 13px var(--font-body); } .wa { animation: fade .9s .3s both; }
+.tagline { font-weight: 700; font-size: 13.5px; color: var(--ink-3); margin-bottom: 5px !important; } .battle.batter .tagline { color: var(--accent); } .battle.bowler .tagline { color: var(--wicket); }
 .panel-sub { font-size: 14px; max-width: 78ch; }
 .badge, .stat-label, .chip, .filter-group .fg-label, .data-table th, .viz-tooltip .tt-head, .scout-note .sn-kicker { text-transform: none; letter-spacing: 0; }
 .badge { font-size: 12px; } .stat-label, .chip, .viz-tooltip .tt-head { font-size: 12.5px; } .viz-tooltip { font-size: 13px; }
@@ -324,8 +303,8 @@ svg text { font: 500 12px var(--font-mono); fill: var(--ink-3); }
 h3.mini, h4.mini { font-size: 15px; margin-bottom: 10px !important; } .hint, .filtered { font-size: 12.5px; color: var(--ink-3); } .filtered { color: var(--gold); margin-bottom: 14px !important; }
 .tiles { display: flex; flex-wrap: wrap; gap: 20px 30px; } .stack { display: grid; gap: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; font-size: 13px; color: var(--ink-2); margin-top: 8px; } .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
-@media (max-width: 1100px) { .filter-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .filter-bar > *, .filter-bar .filter-group { flex: none; flex-wrap: nowrap; } .filter-bar select.select { flex: none; } }
-@media (max-width: 700px) { .panel { padding: 16px 14px; } }
+@media (max-width: 1100px) { .filter-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .filter-bar > *, .filter-bar .filter-group { flex: none; flex-wrap: nowrap; } }
+@media (max-width: 700px) { .panel { padding: 12px 14px 18px; } }
 @media (prefers-reduced-motion: no-preference) {
   .draw { stroke-dasharray: 1; animation: draw 1.5s cubic-bezier(.3, .7, .2, 1) both; } .shot { stroke-dasharray: 1; animation: draw .5s ease-out both; }
   .bar3 { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; } .pip { animation: drop .4s cubic-bezier(.3, 1.5, .6, 1) both; } .wedge { animation: fade .5s both; }

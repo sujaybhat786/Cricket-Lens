@@ -25,7 +25,7 @@ export function batterNotes(p: Player, f: Fmt) {
   const min = f.key === "Test" ? 90 : 30, rows = Object.entries(p.batting.vsType).filter(([t, a]) => t !== "unknown" && a.balls >= min).map(([t, a]) => ({ t, ...a, danger: (a.sr ?? 0) / f.par - (a.outs ? a.outs / (a.balls / (f.bat.resist[0] * 2.4)) : 0) }));
   if (rows.length < 2) return { good: null, bad: null };
   const best = rows.reduce((a, b) => (a.danger > b.danger ? a : b)), worst = rows.reduce((a, b) => (a.danger < b.danger ? a : b)), L = (t: string) => (BOWL_TYPE_LABELS[t] ?? t).toLowerCase();
-  return { good: `Best against ${L(best.t)}: strike rate ${best.sr}, ${best.outs ? `out once every ${Math.round(best.balls / best.outs)} balls` : "never out"} in ${best.balls} balls.`, bad: `Most trouble against ${L(worst.t)}: strike rate ${worst.sr}, out ${worst.outs} time${worst.outs === 1 ? "" : "s"} in ${worst.balls} balls.` };
+  return { good: `Best against ${L(best.t)}: strike rate ${best.sr}, ${best.outs ? `out ${best.outs === 1 ? "once" : `${best.outs} times`}` : "never out"} in ${best.balls} balls.`, bad: `Most trouble against ${L(worst.t)}: strike rate ${worst.sr}, out ${worst.outs === 1 ? "once" : `${worst.outs} times`} in ${worst.balls} balls.` };
 }
 export function bowlerNote(p: Player, f: Fmt) {
   const min = f.key === "Test" ? 90 : 30, ph = Object.entries(p.bowling.phase).filter(([, a]) => a.balls >= min), hands = Object.entries(p.bowling.vsHand).filter(([, a]) => a.balls >= min); if (!ph.length) return null;

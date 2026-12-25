@@ -11,6 +11,7 @@ import { WagonWheel } from "../viz/WagonWheel";
 import { PitchMap } from "../viz/PitchMap";
 import { Radar } from "../viz/SmallCharts";
 import { Panel } from "../components/Panel";
+import { Pick } from "../site/Pick";
 import { StatTile } from "../components/Shell";
 import { batterRadar, bowlerRadar } from "./skills";
 import { Beads, hand } from "./Reports";
@@ -32,7 +33,7 @@ export function Desk({ f, fmt, pair, pick }: { f: Preview; fmt: Fmt; pair: Pair;
   if (!X || !Y) return null;
   const M = f.mx[side], cell = M?.c[M.x.indexOf(X.i)]?.[M.y.indexOf(Y.i)] || null, seq = f.battles.find((b: Battle) => b.x.i === X.i && b.y.i === Y.i)?.s;
   return <Panel title="Scouting desk" tier="DERIVED" wide sub="Pick a batter and a bowler from opposite sides. The shapes, the wagon wheel and the pitch map all redraw for that contest.">
-    <div className="desk"><label>Batter<select className="select" value={X.i} onChange={(e) => { const s = sideOf(e.target.value); pick({ x: e.target.value, y: s === side ? Y.i : f.squad[codes[1 - s]].filter(canBowl).sort((a, b) => b.s[2] - a.s[2])[0]?.i ?? Y.i }); }}>{f.teams.map((t) => <optgroup key={t.c} label={t.n}>{f.squad[t.c].map((p) => <option key={p.i} value={p.i}>{p.n}</option>)}</optgroup>)}</select></label><b aria-hidden="true">v</b><label>Bowler<select className="select" value={Y.i} onChange={(e) => pick({ x: X.i, y: e.target.value })}>{f.squad[codes[1 - side]].filter((p) => canBowl(p) || p.i === Y.i).map((p) => <option key={p.i} value={p.i}>{p.n}{p.b ? `, ${BOWL_TYPE_LABELS[p.b].toLowerCase()}` : ""}</option>)}</select></label></div>
+    <div className="desk"><div><span>Batter</span><Pick wide label="Batter" value={X.i} onChange={(v) => { const s = sideOf(v); pick({ x: v, y: s === side ? Y.i : f.squad[codes[1 - s]].filter(canBowl).sort((a, b) => b.s[2] - a.s[2])[0]?.i ?? Y.i }); }} options={f.teams.flatMap((t) => f.squad[t.c].map((p) => ({ v: p.i, l: p.n, g: t.n })))} /></div><b aria-hidden="true">v</b><div><span>Bowler</span><Pick wide label="Bowler" value={Y.i} onChange={(v) => pick({ x: X.i, y: v })} options={f.squad[codes[1 - side]].filter((p) => canBowl(p) || p.i === Y.i).map((p) => ({ v: p.i, l: `${p.n}${p.b ? `, ${BOWL_TYPE_LABELS[p.b].toLowerCase()}` : ""}` }))} /></div></div>
     <div className="tiles" style={{ marginBottom: 14 }}>{cell ? <><StatTile label="Runs" value={cell[0]} accent /><StatTile label="Balls" value={cell[1]} /><StatTile label="Dismissals" value={cell[2]} /><StatTile label="Strike rate" value={Math.round((100 * cell[0]) / Math.max(1, cell[1]))} /></> : <p className="scout-note">These two have never met in our {fmt.label} records. Here is how each does against that kind of opponent.</p>}</div>{seq && <Beads s={seq.slice(-120)} />}
     {(dx.error || dy.error) && <p className="scout-note warn">We don't hold enough balls for one of these players to draw every chart.</p>}
     <div className="grid grid-2" style={{ marginTop: 16, minHeight: 640 }}>{px ? <BatSide p={px} Y={Y} f={fmt} /> : <p className="hint">{dx.data || dx.error ? `No ${fmt.label} batting record for ${X.n}.` : "Loading"}</p>}{py ? <BowlSide p={py} X={X} f={fmt} /> : <p className="hint">{dy.data || dy.error ? `No ${fmt.label} bowling record for ${Y.n}.` : "Loading"}</p>}</div>

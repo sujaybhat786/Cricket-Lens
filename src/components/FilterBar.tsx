@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useStore } from "../state/store";
 import { BOWL_TYPE_LABELS } from "../data/types";
 import { useFmt } from "../data/format";
+import { Pick } from "../site/Pick";
 
 /** Analyst Mode global filter bar — every chart recomputes live. */
 export function FilterBar({ labels }: { labels?: string[] }) {
@@ -87,19 +88,7 @@ export function FilterBar({ labels }: { labels?: string[] }) {
             {k === "all" ? "All" : k === "pace" ? "Pace" : "Spin"}
           </button>
         ))}
-        <select
-          className="select"
-          aria-label="Bowling type"
-          value={filters.bowlType ?? ""}
-          onChange={(e) => setFilters({ bowlType: e.target.value || null, bowlKind: "all" })}
-        >
-          <option value="">Any type</option>
-          {Object.entries(BOWL_TYPE_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <Pick label="Bowling type" value={filters.bowlType ?? ""} onChange={(v) => setFilters({ bowlType: v || null, bowlKind: "all" })} options={[{ v: "", l: "Any type" }, ...Object.entries(BOWL_TYPE_LABELS).map(([v, l]) => ({ v, l }))]} />
       </div>
       <div className="filter-group">
         <span className="fg-label">Bat hand</span>

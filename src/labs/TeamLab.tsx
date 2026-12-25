@@ -6,6 +6,7 @@ import { dayYear, useData, type Index } from "../site/data";
 import { A } from "../site/router";
 import { useStore } from "../state/store";
 import { Panel } from "../components/Panel";
+import { Pick } from "../site/Pick";
 import { StatTile } from "../components/Shell";
 import { Mini } from "../site/match/Flag";
 import { Radar } from "../viz/SmallCharts";
@@ -47,7 +48,7 @@ export function TeamLab({ codes, bucket }: { codes: [string, string]; bucket: st
       <Panel title="Phase by phase" tier="DERIVED" sub="Runs an over with the bat, and conceded with the ball."><PhaseBars t={t} b={b} f={f} /></Panel>
       <Panel title="Pick an XI" tier="DERIVED" wide sub="Choose eleven and see what the side covers and what it lacks. These are simple rules on past records, not a prediction."><XIBuilder key={t.c} t={t} f={f} /></Panel>
       <Panel title="Grounds that suit them" tier="DERIVED" sub="A rough score out of 10 from each ground's record. Five is neutral."><div className="stack">{b.venues.slice(0, 6).map((v) => { const x = fit(t, v, b, f); return <div key={v.n} className="ven"><div><b>{v.n}</b><p className="mono hint">{v.m} match{v.m > 1 ? "es" : ""}{v.m < 4 && ", a small sample"}. First innings {v.f ?? "–"}{v.ch[1] > 0 && `, chasers won ${v.ch[0]} of ${v.ch[1]}`}. Spin {rate(v.s) ?? "–"}, pace {rate(v.p) ?? "–"} an over.</p><p>{x.why}</p></div><b className="stat-big" style={{ color: x.s >= 7 ? "var(--accent)" : undefined }}>{x.s}</b></div>; })}</div></Panel>
-      <Panel title="Head to head" tier="RECORDED" sub="Also the purple shape on the radar."><select className="select" aria-label="Opponent" value={rival?.c ?? ""} onChange={(e) => setCompareTeam(e.target.value || null)} style={{ marginBottom: 14 }}>{b.teams.filter((x) => x !== t).map((x) => <option key={x.c} value={x.c}>{x.n}</option>)}</select>
+      <Panel title="Head to head" tier="RECORDED" sub="Also the purple shape on the radar."><div style={{ marginBottom: 14 }}><Pick label="Opponent" value={rival?.c ?? ""} onChange={(v) => setCompareTeam(v || null)} options={b.teams.filter((x) => x !== t).map((x) => ({ v: x.c, l: x.n }))} /></div>
         {rival && <><div className="tiles" style={{ marginBottom: 12 }}><StatTile label={t.c} value={H.filter((x) => x[3] === 1).length} accent /><StatTile label={rival.c} value={H.filter((x) => x[3] === 0).length} /><StatTile label="No winner" value={H.filter((x) => x[3] === -1).length} /></div>{H.slice(0, 10).map(([id, d, , r]) => { const w = open.get(id) ?? (r === 1 ? `${t.n} won` : r === 0 ? `${rival.n} won` : "No winner"); return <p key={id} className="ln">{open.has(id) ? <A to={`/match/${id}`} style={{ textDecoration: "underline" }}>{w}</A> : w}<span>{dayYear(d)}</span></p>; })}{!H.length && <p className="hint">They haven't met in this competition since {dayYear(b.since)}.</p>}</>}</Panel>
     </div>
   </section>;
