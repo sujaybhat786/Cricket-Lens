@@ -10,7 +10,7 @@ import { Pick, SEXES } from "../Pick";
 import { DoneCard, Head, Rail } from "./parts";
 
 const total = (s: Done["sides"][0]) => [s.past, s.sc].filter(Boolean).join(" & ") || "–";
-const Line = ({ d }: { d: Done }) => <li><A to={d.to} aria-label={`${d.teams[0].n} v ${d.teams[1].n}, ${d.no}, ${day(d.end)}. ${d.res}`}><span className="when"><b>{d.no}</b>{day(d.end)}</span><span className="what">{([0, 1] as const).map((t) => <b key={t} className={d.win === t ? "won" : ""}><Mini c={d.teams[t].c} />{d.teams[t].c} {total(d.sides[t])}</b>)}<small>{d.res}{!d.full && ". Scorecard only for now"}</small></span></A></li>;
+const Line = ({ d }: { d: Done }) => <li><A to={d.to} aria-label={`${d.teams[0].n} v ${d.teams[1].n}, ${d.no}, ${day(d.end)}. ${d.res}`}><span className="when"><b>{d.no}</b>{day(d.end)}</span><span className="what">{([0, 1] as const).map((t) => <b key={t} className={d.win === t ? "won" : ""}><Mini c={d.teams[t].c} />{d.teams[t].c} {total(d.sides[t])}</b>)}<small>{d.res}{!d.full && ". Full analysis to come"}</small></span></A></li>;
 const words = (d: Done) => `${d.teams.map((t) => `${t.n} ${t.c}`).join(" ")} ${d.event} ${d.no} ${d.city} ${d.venue} ${d.type} ${d.g === "f" ? "women" : "men"} ${day(d.end)} ${d.pom ?? ""}`.toLowerCase();
 
 /** A series: its name opens its page, the arrow folds its matches away. */

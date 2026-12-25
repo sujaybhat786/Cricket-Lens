@@ -7,7 +7,7 @@ import { FLAGS, kit } from "../src/site/teams.ts";
 import { BRAND } from "../src/site/brand.ts";
 
 const SITE = (process.env.SITE_URL || process.env.URL || JSON.parse(readFileSync("package.json", "utf8")).homepage).replace(/\/$/, "");
-const J = (p) => JSON.parse(readFileSync(p, "utf8")), ix = J("dist/d/index.json"), fonts = readdirSync("dist/assets").filter((f) => /^(red-hat-display-latin-wght|archivo-latin-wght)-normal/.test(f)).map((f) => `<link rel="preload" href="/assets/${f}" as="font" type="font/woff2" crossorigin />`).join(""),
+const J = (p) => JSON.parse(readFileSync(p, "utf8")), ix = J("dist/d/index.json"), fonts = readdirSync("dist/app").filter((f) => /^(red-hat-display-latin-wght|archivo-latin-wght)-normal/.test(f)).map((f) => `<link rel="preload" href="/app/${f}" as="font" type="font/woff2" crossorigin />`).join(""),
   tpl = readFileSync("dist/index.html", "utf8").replace("<!--meta-->", fonts + "<!--meta-->");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const font = async (p) => Buffer.from(await wawoff2.decompress(readFileSync(`node_modules/@fontsource/${p}.woff2`)));

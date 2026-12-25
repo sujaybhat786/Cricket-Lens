@@ -11,11 +11,13 @@ const heads = await Promise.all(P.map(async (p) => {
   const img = tag(t, "og:image"); if (img) { const i = await fetch(img); await i.arrayBuffer(); ok(i.ok && i.headers.get("content-type") === "image/png", `${p} share image: ${i.status}`); } return tag(t, "og:title");
 }));
 ok(heads[P.indexOf(`/match/${m.id}`)]?.includes(m.teams[0].n), "the match page has the wrong title for shared links");
-const h = await get("/"), js = h.t.match(/\/assets\/[^"]+\.js/)?.[0], a = await get(js), d = await get("/d/index.json"), live = JSON.parse(d.t);
-ok(/default-src 'self'.*static\.cloudflareinsights\.com/.test(h.r.headers.get("content-security-policy") ?? ""), "security headers are missing, or block the visitor counter"); ok(/immutable/.test(a.r.headers.get("cache-control") ?? ""), "scripts are not cached"); ok(/max-age=300/.test(d.r.headers.get("cache-control") ?? ""), "data cache rule is missing");
+const h = await get("/"), js = h.t.match(/\/app\/[^"]+\.js/)?.[0], a = await get(js), d = await get("/d/index.json"), live = JSON.parse(d.t);
+ok(/default-src 'self'.*static\.cloudflareinsights\.com/.test(h.r.headers.get("content-security-policy") ?? ""), "security headers are missing, or block the visitor counter"); const parts = [...new Set(a.t.match(/[\w-]+-[\w-]{8}\.(?:js|css)/g) ?? [])], gone = (await Promise.all(parts.map(async (f) => ((await get(`/app/${f}`)).r.ok ? "" : f)))).filter(Boolean);
+ok(parts.length > 10 && !gone.length, `parts of the site are missing: ${gone.join(", ") || "none listed"}`);
+{ const { r } = await get("/app/not-there-12345678.js"); ok(r.status === 404 && /max-age=0/.test(r.headers.get("cache-control") ?? ""), "browsers would remember a missing file"); } ok(/max-age=300/.test(d.r.headers.get("cache-control") ?? ""), "data cache rule is missing");
 ok(live.built === ix.built, `data on the site is from ${live.built}, here it is ${ix.built}`);
 for (const p of ["/match/nope", "/nope"]) { const { r } = await get(p); ok(r.status === 404, `${p} should be a 404, is ${r.status}`); }
-{ const { r, t } = await get("/live/any"); ok(r.status === 200 && new URL(r.url).pathname === "/live/any" && t.includes("/assets/"), "live match pages do not open"); }
+{ const { r, t } = await get("/live/any"); ok(r.status === 200 && new URL(r.url).pathname === "/live/any" && t.includes("/app/"), "live match pages do not open"); }
 const sm = await get("/sitemap.xml"); ok(sm.t.includes(`<loc>${S}/match/${m.id}</loc>`), "the sitemap names another address"); ok((await get("/robots.txt")).t.includes(`${S}/sitemap.xml`), "robots.txt names another address");
 if (S.startsWith("https://")) {
   ok(/max-age/.test(h.r.headers.get("strict-transport-security") ?? ""), "browsers are not told to stay on https");
