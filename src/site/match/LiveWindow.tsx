@@ -16,7 +16,9 @@ export function LiveFull({ m: given, f, at, bad, children }: { m: LiveMatch; f?:
   const { d, bad: dBad } = useMatch(given.id), fresh = !!d && (d.m.ended || (!given.ended && played(d.m) >= played(given))), m = fresh ? d.m : given;
   return <><LiveBoard m={m} f={f} /><div className="wrap"><LiveWindow m={m} d={d} at={(fresh && d.at) || at} bad={dBad || bad} />{children}</div></>;
 }
-function LiveWindow({ m, d, at, bad }: { m: LiveMatch; d?: LiveDetail | null; at?: string; bad?: boolean }) {
+/** A finished match we hold a score for but not every ball. */
+export function PostMatch({ m: given, at }: { m: LiveMatch; at?: string }) { const { d, bad } = useMatch(given.id), m = d?.m.ended ? d.m : given; return <LiveWindow m={m} d={d} at={d?.at ?? at} bad={bad} />; }
+export function LiveWindow({ m, d, at, bad }: { m: LiveMatch; d?: LiveDetail | null; at?: string; bad?: boolean }) {
   const R = useReading(m)!, { cur } = R, still = stuck(m, useNow(30000));
   const log = d?.log ?? [], inn = m.sc.length - 1, L = log.filter((x) => x[0] === inn);
   const then = cur && L.filter((x) => cur.n - x[3] >= 18 && cur.n - x[3] <= 48).sort((a, b) => Math.abs(cur.n - 30 - a[3]) - Math.abs(cur.n - 30 - b[3]))[0], same = R.chase && cur && log.filter((x) => x[0] === 0 && Math.abs(x[3] - cur.n) <= 6).sort((a, b) => Math.abs(a[3] - cur.n) - Math.abs(b[3] - cur.n))[0];
@@ -27,27 +29,29 @@ function LiveWindow({ m, d, at, bad }: { m: LiveMatch; d?: LiveDetail | null; at
     {cur && <div className="figs">
       {R.need > 0 && R.left > 0 && !m.ended && <Fig hot l="To win" v={R.need} s={`from ${R.left} balls`} />}
       {R.ask && !m.ended && <Fig l="Needed an over" v={R.ask.toFixed(2)} />}
-      <Fig l="Run rate" v={R.rate?.toFixed(2) ?? "–"} />
+      {m.ended ? m.sc.map((x, i) => <Fig key={i} l={`${m.teams[x.t].n}${m.sc.slice(0, i).some((y) => y.t === x.t) ? ", 2nd innings" : ""}`} v={x.n ? ((x.r / x.n) * 6).toFixed(2) : "–"} s="runs an over" />) : <Fig l="Run rate" v={R.rate?.toFixed(2) ?? "–"} />}
       {R.proj != null && cur.n / R.max < .95 && <Fig hot l="Heading for" v={`${R.proj - e}–${R.proj + e}`} s="our estimate" />}
       {then && !m.ended && <Fig l={`Last ${overs(cur.n - then[3])} overs`} v={`${cur.r - then[1]}/${cur.w - then[2]}`} />}
       {same && !m.ended && <Fig l={`${opp} at this point`} v={score(same[1], same[2])} s={`${overs(same[3])} overs`} />}
-      {m.type === "Test" && R.lead !== 0 && <Fig l={R.lead > 0 ? "Lead" : "Trail by"} v={Math.abs(R.lead)} s={m.teams[cur.t].n} />}
+      {m.type === "Test" && !m.ended && R.lead !== 0 && <Fig l={R.lead > 0 ? "Lead" : "Trail by"} v={Math.abs(R.lead)} s={m.teams[cur.t].n} />}
       {m.toss && <Fig l="Toss" v={m.teams[m.toss[0]].c} s={`chose to ${m.toss[1]}`} />}
     </div>}
     {!cur && <p className="note">{m.toss ? `${m.teams[m.toss[0]].n} won the toss and chose to ${m.toss[1]}. ` : ""}The score appears here once the first ball is bowled.</p>}
     <div className="lw-two">
       {d?.card && !m.ended && <Crease c={d.card} m={m} />}
-      {log.some((x, i) => log.some((y, j) => j < i && y[0] === x[0] && x[3] - y[3] <= 24)) && <section className="lw-box"><h2>Runs so far</h2><Climb log={log} m={m} max={R.max} /></section>}
+      {d?.card && m.ended && <Best c={d.card} m={m} />}
+      {log.some((x, i) => log.some((y, j) => j < i && y[0] === x[0] && x[3] - y[3] <= 24)) && <section className="lw-box"><h2>{m.ended ? "Run by run" : "Runs so far"}</h2><Climb log={log} m={m} max={R.max} /></section>}
       {d && d.ev.length > 0 && <section className="lw-box"><h2>As it happened</h2><Feed ev={d.ev} m={m} /></section>}
     </div>
     {d?.card && <Card c={d.card} m={m} />}
-    {d !== undefined && !d?.card && m.sc.length > 0 && <p className="note">Batting and bowling figures aren't available for this match yet. The score, run rate and chart keep updating.</p>}
+    {d !== undefined && !d?.card && m.sc.length > 0 && <p className="note">{m.ended ? "The scorecard isn't here yet. It appears as soon as our source has it." : "Batting and bowling figures aren't available for this match yet. The score, run rate and chart keep updating."}</p>}
     <Stamp at={at} bad={bad} live={!m.ended} />
   </div>;
 }
 
 function Stamp({ at, bad, live }: { at?: string | null; bad?: boolean; live: boolean }) {
   const now = useNow(5000), s = at ? Math.max(0, Math.round((now - Date.parse(at)) / 1000)) : 0;
+  if (!live && !bad) return <p className="stamp">Scores come from CricketData.org.</p>;
   return <p className="stamp">{bad ? "The last update failed, so this may be behind. We'll keep trying. " : at ? `Checked ${s < 90 ? `${Math.round(s / 5) * 5} seconds` : `${Math.round(s / 60)} minutes`} ago. ` : ""}{live && "This page updates by itself. Scores come from CricketData.org and run a few minutes behind play."}</p>;
 }
 
@@ -55,6 +59,15 @@ function Crease({ c, m }: { c: LiveInnings[]; m: LiveMatch }) {
   const q = c.at(-1)!, bat = q.bat.filter((b) => !b[5]).sort((a, b) => Number(b[2] > 0) - Number(a[2] > 0)).slice(0, 2), bowl = [...q.bowl].sort((a, b) => b[4] - a[4] || a[3] / Math.max(1, a[1]) - b[3] / Math.max(1, b[1])).slice(0, 3);
   return <section className="lw-box"><h2>At the crease</h2><div className="crease">{bat.map((b) => <div key={b[0]}><span>{b[0]}</span><b className="d">{b[1]}</b><small>{b[2]} balls, {b[3]} {b[3] === 1 ? "four" : "fours"}, {b[4]} {b[4] === 1 ? "six" : "sixes"}</small></div>)}</div>
     {bowl.length > 0 && <><h3>{m.teams[1 - q.t].n}'s best with the ball</h3>{bowl.map((b) => <p key={b[0]} className="lw-row"><span>{b[0]}</span><b>{b[4]}/{b[3]}</b><small>{overs(b[1])} {b[1] === 6 ? "over" : "overs"}</small></p>)}</>}</section>;
+}
+
+/** Who won it, from the finished card. */
+function Best({ c, m }: { c: LiveInnings[]; m: LiveMatch }) {
+  const bat = c.flatMap((q) => q.bat.map((b) => ({ b, t: q.t }))).sort((x, y) => y.b[1] - x.b[1]).slice(0, 5), bowl = c.flatMap((q) => q.bowl.map((b) => ({ b, t: (1 - q.t) as 0 | 1 }))).filter((x) => x.b[4]).sort((x, y) => y.b[4] - x.b[4] || x.b[3] - y.b[3]).slice(0, 5);
+  const sum = (k: 3 | 4) => ([0, 1] as const).map((t) => c.filter((q) => q.t === t).reduce((a, q) => a + q.bat.reduce((s, b) => s + b[k], 0), 0)), ex = ([0, 1] as const).map((t) => c.filter((q) => q.t === t).reduce((a, q) => a + q.ex, 0)), tag = (t: 0 | 1) => <i className="tm" style={{ background: TEAM[t] }} aria-label={m.teams[t].n} />;
+  return <><section className="lw-box"><h2>Best with the bat</h2>{bat.map(({ b, t }, i) => <p key={i} className="lw-row"><span>{tag(t)}{b[0]}</span><b>{b[1]}{b[5] ? "" : "*"}</b><small>{b[2]} balls</small></p>)}</section>
+    <section className="lw-box"><h2>Best with the ball</h2>{bowl.map(({ b, t }, i) => <p key={i} className="lw-row"><span>{tag(t)}{b[0]}</span><b>{b[4]}/{b[3]}</b><small>{overs(b[1])} overs</small></p>)}</section>
+    <section className="lw-box"><h2>Side by side</h2><table className="sbs"><thead><tr><th /><th>{tag(0)}{m.teams[0].c}</th><th>{tag(1)}{m.teams[1].c}</th></tr></thead><tbody>{([["Fours", sum(3)], ["Sixes", sum(4)], ["Extras gained", ex]] as const).map(([l, v]) => <tr key={l}><td>{l}</td><td><b className="d">{v[0]}</b></td><td><b className="d">{v[1]}</b></td></tr>)}</tbody></table></section></>;
 }
 
 const SAY: Record<string, string> = { "50": "Fifty", "100": "Hundred", "150": "150 up", "200": "Double hundred", "5w": "Five wickets", W: "Out", new: "New innings" };
