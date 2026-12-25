@@ -1,6 +1,6 @@
-import { Component, lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense } from "react";
 import { A, usePath } from "./router";
-import { Failed, Loading } from "./ui";
+import { Failed, Guard, Loading } from "./ui";
 import { Nav } from "./Nav";
 import { Logo } from "./Logo";
 import Home from "./pages/Home";
@@ -11,12 +11,6 @@ const Schedule = lazy(() => import("./pages/Browse").then((m) => ({ default: m.S
 const Hub = lazy(() => import("./pages/Hub")), Players = lazy(() => import("./pages/Labs").then((m) => ({ default: m.Players }))), Teams = lazy(() => import("./pages/Labs").then((m) => ({ default: m.Teams })));
 const LiveList = lazy(() => import("./pages/Live").then((m) => ({ default: m.LiveList }))), LivePage = lazy(() => import("./pages/Live").then((m) => ({ default: m.LivePage })));
 
-/** A page that fails says so, with the menu still there, rather than leaving a blank screen. Moving to another page clears it. */
-class Guard extends Component<{ children: ReactNode }, { broke: boolean }> {
-  state = { broke: false };
-  static getDerivedStateFromError() { return { broke: true }; }
-  render() { return this.state.broke ? <Failed error="broke" retry={() => location.reload()} what="page" /> : this.props.children; }
-}
 export default function App() {
   const path = usePath(), [, a = "", b = "", c = ""] = path.replace(/\/$/, "").split("/");
   const page = !a ? <Home /> : a === "labs" ? <Hub /> : a === "matches" ? <Matches /> : a === "series" ? (b ? <Matches key={b} sid={b} /> : <SeriesList />) : a === "schedule" ? <Schedule /> : a === "stats" ? <Stats /> : a === "players" ? <Players /> : a === "teams" ? <Teams /> : a === "match" && b ? <MatchPage id={b} tab={c} /> : a === "preview" && b ? <PreviewPage key={b} id={b} /> : a === "player" && b ? <PlayerPage key={b} id={b} /> : a === "live" ? (b ? <LivePage id={b} /> : <LiveList />) : a === "about" ? <About /> : <Failed error="404" retry={() => {}} what="page" />;
