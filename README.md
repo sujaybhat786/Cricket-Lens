@@ -29,7 +29,8 @@ From [CricketData.org](https://cricketdata.org/pricing/): `currentMatches` for t
 
 The whole site shares one poller (`LiveScores` in `server/worker.mjs`), so calls do not grow with visitors. During play it looks about every 30 seconds on a paid plan, and spreads what is left of the day's calls so they never run out.
 
-- **Free plan (100 calls a day):** scores only, refreshed when someone is watching. No scorecards, because each costs ten calls there. Once the calls are spent it looks once an hour.
+- **Free plan (100 calls a day):** scores only while a match is on, refreshed when someone is watching. A scorecard costs ten calls there, so each finished match gets one, once, from calls the live scores can spare. Once the calls are spent it looks once an hour.
+- **Finished matches** stay for two weeks after the feed drops them. Until Cricsheet publishes the ball-by-ball record, their page shows the result and scorecard; then the full Match Lab takes over by itself.
 - **Paid plan:** switches on by itself within an hour of upgrading. Adds the scorecard, who is at the crease and the list of wickets and milestones, and follows every match even with nobody looking, so the run chart has no gaps.
 
 The run chart and "last 5 overs" come from the scores we have seen, not from ball-by-ball data, which CricketData does not offer. `/api/live` is the list, `/api/live/<id>` one match in full.

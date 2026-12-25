@@ -62,3 +62,14 @@ test("a plan bought in the middle of a spent day is noticed within the hour", as
 test("winning the toss is not winning the match", () => { const { matchEnded, ...m } = M; assert.equal(shape({ ...m, status: "India won the toss and chose to bat" }).ended, false); });
 test("a feed that stops moving is noticed", async () => { const f = feed(), s = fresh(); await poll(s, "K", T0, f.fetch); for (let i = 1; i < 30; i++) await poll(s, "K", T0 + i * 6e4, f.fetch); assert.equal(body(s, T0 + 30 * 6e4).matches[0].moved, new Date(T0).toISOString()); f.m = { ...M, score: [M.score[0], { r: 150, w: 4, o: 16, inning: "Sri Lanka Inning 1" }] }; await poll(s, "K", T0 + 31 * 6e4, f.fetch); assert.equal(s.matches[0].moved, new Date(T0 + 31 * 6e4).toISOString()); });
 test("a match the feed has dropped stops being live, and comes back if it moves", async () => { const f = feed(), s = fresh(); await poll(s, "K", T0, f.fetch); for (let i = 1; i <= 30; i++) { s.next = 0; await poll(s, "K", T0 + i * 6e5, f.fetch); } const now = T0 + 300 * 6e4; assert.equal(body(s, now).matches.length, 0); f.m = { ...M, score: [M.score[0], { r: 170, w: 4, o: 18, inning: "Sri Lanka Inning 1" }] }; s.next = s.scan = 0; await poll(s, "K", now + 6e4, f.fetch); assert.equal(body(s, now + 6e4).matches.length, 1); });
+const ended = { ...M, status: "India won by 30 runs", matchEnded: true, fantasyEnabled: true };
+test("a finished match stays after the feed drops it, then goes after two weeks", async () => {
+  const f = feed({ m: ended }), s = fresh(); await poll(s, "K", T0, f.fetch); assert.equal(body(s, T0).matches.length, 1); f.m = other;
+  await poll(s, "K", T0 + 864e5, f.fetch); assert.equal(body(s, T0 + 864e5).matches[0].status, "India won by 30 runs"); await poll(s, "K", T0 + 15 * 864e5, f.fetch); assert.equal(body(s, T0 + 15 * 864e5).matches.length, 0);
+});
+test("a match dropped while it is still going does not stay", async () => { const f = feed(), s = fresh(); await poll(s, "K", T0, f.fetch); f.m = other; await poll(s, "K", T0 + 864e5, f.fetch); assert.equal(s.matches.length, 0); });
+test("on the free plan a finished match gets its scorecard once, and only from spare calls", async () => {
+  const n = (f) => f.urls.filter((u) => u.includes("scorecard")).length, go = async (used) => { const f = feed({ limit: 100, m: ended, used }), s = fresh(); f.card = C; for (let i = 0; i < 30; i++) await poll(s, "K", T0 + i * 36e4, f.fetch, [], all); return { f, s }; };
+  const a = await go(0); assert.equal(n(a.f), 1); assert.ok(detail(a.s, M.id, T0).card); const b = await go(60); assert.equal(n(b.f), 0);
+});
+test("and is not asked about over and over when there is none", async () => { const f = feed({ limit: 100, m: ended }), s = fresh(); for (let i = 0; i < 30; i++) await poll(s, "K", T0 + i * 36e4, f.fetch, [], all); assert.equal(f.urls.filter((u) => u.includes("scorecard")).length, 1); });

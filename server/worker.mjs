@@ -1,6 +1,6 @@
 // The only code that runs on the server: /api/live and /api/live/<match>. Every other address is a static file.
 import { DurableObject } from "cloudflare:workers";
-import { body, detail, fresh, isLive, open, poll } from "./live-core.mjs";
+import { body, detail, fresh, open, poll } from "./live-core.mjs";
 import data from "../data/fixtures.json";
 
 const FIX = data.fixtures.map((f) => ({ t: Date.parse(f.start ?? ""), s: JSON.stringify(f.teams ?? "") })).filter((f) => Number.isFinite(f.t)), STARTS = FIX.map((f) => f.t);
@@ -9,7 +9,7 @@ const WATCH = 15 * 60e3; // a match counts as watched for this long after somebo
 /** One of these exists for the whole site, so visitors in every city share the same calls to CricketData. */
 export class LiveScores extends DurableObject {
   #s; #busy; #seen = new Map();
-  #want = (m) => Date.now() - (this.#seen.get(m.id) ?? 0) < WATCH || (isLive(m) && FIX.some((f) => Math.abs(f.t - Date.parse(m.start ?? "")) < 36e5 && m.teams.every((t) => f.s.includes(t.n))));
+  #want = (m) => Date.now() - (this.#seen.get(m.id) ?? 0) < WATCH || FIX.some((f) => Math.abs(f.t - Date.parse(m.start ?? "")) < 36e5 && m.teams.every((t) => f.s.includes(t.n)));
   async #look() {
     this.#s ??= (await this.ctx.storage.get("s")) ?? fresh();
     if (Date.now() < this.#s.next) return;

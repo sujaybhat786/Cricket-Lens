@@ -1,5 +1,5 @@
 // Live scores from CricketData.org (cricapi.com v1): currentMatches for the list, match_scorecard for the
-// batting and bowling of a match people are watching. Scorecards are only asked for on a paid plan: the free one charges ten calls for each.
+// batting and bowling of a match people are watching. On the free plan a scorecard costs ten calls, so it is asked for once, after the match.
 // The plan allows a fixed number of calls a day, so one Poller serves the whole site.
 // It asks only when someone is watching, and spreads what is left of the day's calls.
 const BASE = "https://api.cricapi.com/v1/";
@@ -45,6 +45,10 @@ export function shapeCard(d) {
 export const isLive = (m) => m.started && !m.ended && !m.lost;
 /** A one-day or T20 score that has not moved for this long will not: the feed has dropped the match without a result. */
 const LOST = 4 * 3600e3;
+/** Finished matches stay this long after the feed stops listing them, so a result never vanishes before the full record is published. */
+const KEEP = 14 * 864e5, KEPT = 40;
+/** What one scorecard costs on the free plan. */
+const CARD = 10;
 const FAST = 30, SCAN = 900, SPARE = 20, PAGES = 4, PAID = 1000;
 /** Seconds until the daily allowance starts again. */
 const left = (now) => 86400 - (Math.floor(now / 1000) % 86400);
@@ -92,12 +96,12 @@ export async function poll(s, key, now = Date.now(), fetcher = fetch, starts = [
   /** The further-on of two looks at one match, so a slower list never winds a score back. */
   const newer = (a, b) => (!a ? b : a.ended && !b.ended ? a : b.ended || balls(b) >= balls(a) ? { ...a, ...b, no: b.no || a.no, ev: b.ev || a.ev, fan: a.fan || b.fan, toss: b.toss ?? a.toss } : { ...b, sc: a.sc, status: a.status, toss: a.toss ?? b.toss });
   const put = (list) => { for (const m of list) { const i = s.matches.findIndex((x) => x.id === m.id), z = s.matches[i], n = newer(z, m); n.moved = z?.moved && !(z.ended !== n.ended || balls(z) !== balls(n) || runs(z) !== runs(n)) ? z.moved : new Date(now).toISOString(); if (i < 0) s.matches.push(n); else s.matches[i] = n; } };
-  /** Is a scorecard due? Every look while a wanted match is on, and once more when it ends. */
-  const due = (m) => { if (!m.fan || !m.started || !want(m) || s.no[m.id] > now) return false; return s.limit >= PAID && (!m.ended || !s.cards[m.id]?.done); };
+  /** Is a scorecard due? Every look while a wanted match is on, and once more when it ends. On the free plan only once, afterwards, and only from calls the live scores can spare. */
+  const due = (m) => { if (!m.fan || !m.started || !want(m) || s.no[m.id] > now) return false; return s.limit >= PAID ? !m.ended || !s.cards[m.id]?.done : m.ended && !s.cards[m.id] && s.used + CARD <= s.limit * .6; };
   const card = async (m) => {
     try {
       const j = await ask(`match_scorecard?id=${encodeURIComponent(m.id)}`), inn = j.status === "success" && j.data ? shapeCard(j.data) : null;
-      if (!inn) { s.no[m.id] = now + 1800e3; return false; } // not every match has one
+      if (!inn) { s.no[m.id] = now + (s.limit >= PAID ? 1800e3 : 12 * 3600e3); return false; } // not every match has one
       const x = shape({ ...j.data, fantasyEnabled: true, name: j.data.name || undefined, matchEnded: j.data.matchEnded ?? (m.ended || undefined) }); if (x) put([{ ...x, id: m.id, o: m.o, start: x.start ?? m.start }]);
       const z = s.matches.find((e) => e.id === m.id), old = s.cards[m.id]; s.ev[m.id] = [...(s.ev[m.id] ?? []), ...changes(old?.inn, inn, z)].slice(-80);
       s.cards[m.id] = { at: new Date(now).toISOString(), inn, done: z.ended }; return true;
@@ -109,7 +113,7 @@ export async function poll(s, key, now = Date.now(), fetcher = fetch, starts = [
       const all = []; let o = 0, rows = 1;
       while (o < rows && hits < PAGES && (!hits || s.used < s.limit - SPARE)) { const p = await page(o); all.push(...p.list); rows = p.rows; if (!p.raw) break; o += p.raw; }
       if (o < rows) all.push(...s.matches.filter((m) => m.o >= o)); // not reached this time
-      const ids = new Set(all.map((m) => m.id)); s.matches = s.matches.filter((m) => ids.has(m.id)); put(all);
+      const ids = new Set(all.map((m) => m.id)); let kept = 0; s.matches = s.matches.filter((m) => ids.has(m.id) || (m.ended && m.sc.length > 0 && now - Date.parse(m.start ?? "") < KEEP && ++kept <= KEPT && ids.add(m.id))); put(all);
       for (const k of ["cards", "log", "ev", "no"]) for (const id of Object.keys(s[k])) if (!ids.has(id)) delete s[k][id];
     }
     const seen = new Set(); for (const m of s.matches.filter(due)) if (s.used < s.limit - SPARE && (await card(m))) seen.add(m.id);
@@ -134,7 +138,7 @@ const wait = (s, live, now, least) => (live ? Math.max(least, Math.min(300, Math
 /** What the browser gets. `poll` is how many seconds to wait before asking again. */
 export function body(s, now = Date.now()) {
   const old = s.at ? now - Date.parse(s.at) : 0;
-  return { configured: true, at: s.at, bad: s.fails > 0, poll: wait(s, s.matches.some(isLive), now, 45), matches: old > 3 * 3600e3 ? [] : s.matches.filter((m) => !m.lost).map(({ o, fan, lost, ...m }) => ({ ...m, card: !!s.cards?.[m.id] })) };
+  return { configured: true, at: s.at, bad: s.fails > 0, poll: wait(s, s.matches.some(isLive), now, 45), matches: s.matches.filter((m) => !m.lost && (m.ended || old <= 3 * 3600e3)).map(({ o, fan, lost, ...m }) => ({ ...m, card: !!s.cards?.[m.id] })) };
 }
 /** One match in full. */
 export function detail(s, id, now = Date.now()) {
